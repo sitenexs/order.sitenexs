@@ -986,36 +986,51 @@
         const DEFAULT_SUPABASE_URL = 'https://xqcbyamxiekdxytntlno.supabase.co'; 
         const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhxY2J5YW14aWVrZHh5dG50bG5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MTM2NDIsImV4cCI6MjEwNTk4OTY0Mn0.pkytlWwjfKOQT9bWNS-nuNZReE7jFUi3ITk5ageyrkM';
 
+        function sanitizeSlug(raw) {
+            return String(raw || '')
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9-]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 32);
+        }
+
         function resolveStoreSlug() {
             const params = new URLSearchParams(window.location.search);
-            const fromQuery = (params.get('toko') || params.get('store') || '').trim().toLowerCase();
+            const fromQuery = sanitizeSlug(params.get('toko') || params.get('store') || '');
             if (fromQuery) {
-                const cleanQ = fromQuery.replace(/[^a-z0-9_-]/g, '');
-                if (cleanQ) {
-                    localStorage.setItem('sitenexs_last_store_slug', cleanQ);
-                    return cleanQ;
-                }
+                localStorage.setItem('sitenexs_last_store_slug', fromQuery);
+                return fromQuery;
             }
 
             const host = (window.location.hostname || '').toLowerCase().trim();
-            // Pola: <nama-toko>.order.sitenexs.com (atau domain turunan)
-            const parts = host.split('.');
-            if (parts.length >= 4 && parts[1] === 'order') {
-                const subStore = parts[0].replace(/[^a-z0-9_-]/g, '');
+            const suffix = '-order.sitenexs.com';
+            if (host.endsWith(suffix)) {
+                const prefix = host.slice(0, -suffix.length);
+                const subStore = sanitizeSlug(prefix.split('.')[0] || '');
                 if (subStore && subStore !== '*') {
                     localStorage.setItem('sitenexs_last_store_slug', subStore);
                     return subStore;
                 }
             }
 
-            const savedStore = (localStorage.getItem('sitenexs_last_store_slug') || '').trim().toLowerCase();
+            const parts = host.split('.');
+            if (parts.length >= 4 && parts[1] === 'order') {
+                const subStore = sanitizeSlug(parts[0] || '');
+                if (subStore && subStore !== '*') {
+                    localStorage.setItem('sitenexs_last_store_slug', subStore);
+                    return subStore;
+                }
+            }
+
+            const savedStore = sanitizeSlug(localStorage.getItem('sitenexs_last_store_slug') || '');
             return savedStore || 'default';
         }
 
         function formatStoreDisplayName(slug) {
             if (!slug || slug === 'default') return 'Sitenexs Cafe & Resto';
             return slug
-                .replace(/[_-]+/g, ' ')
+                .replace(/[-_]+/g, ' ')
                 .replace(/\b\w/g, ch => ch.toUpperCase());
         }
 
@@ -1039,7 +1054,7 @@
 
         function applyStoreBranding() {
             document.getElementById('store-brand-name').innerText = STORE_DISPLAY_NAME;
-            document.getElementById('store-brand-sub').innerText = `Self-Order: ${STORE_SLUG}.order.sitenexs.com`;
+            document.getElementById('store-brand-sub').innerText = `Self-Order: ${STORE_SLUG}-order.sitenexs.com`;
             document.title = `Pesan Menu — ${STORE_DISPLAY_NAME}`;
             const ogTitle = document.querySelector('meta[property="og:title"]');
             if (ogTitle) ogTitle.setAttribute('content', `Pesan Menu — ${STORE_DISPLAY_NAME}`);
@@ -1083,7 +1098,7 @@
             const rows = res.data || [];
             const hasStoreField = rows.some(r => Object.prototype.hasOwnProperty.call(r, 'store_slug') && r.store_slug);
             products = hasStoreField
-                ? rows.filter(r => String(r.store_slug).toLowerCase() === STORE_SLUG)
+                ? rows.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG)
                 : rows;
 
             filterAndRenderMenu();
@@ -1103,7 +1118,7 @@
                 const rows = res.data;
                 const hasStoreField = rows.some(r => Object.prototype.hasOwnProperty.call(r, 'store_slug') && r.store_slug);
                 const scopedRows = hasStoreField
-                    ? rows.filter(r => String(r.store_slug).toLowerCase() === STORE_SLUG)
+                    ? rows.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG)
                     : rows;
 
                 scopedRows.forEach(item => {
