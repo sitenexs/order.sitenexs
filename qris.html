@@ -4,84 +4,396 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pembayaran QRIS — SiteNexs</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 1rem; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; max-width: 420px; width: 100%; padding: 1.25rem; box-shadow: 0 12px 28px -8px rgba(15,23,42,.1); }
-    .head { text-align: center; margin-bottom: 1rem; }
-    .head h1 { font-size: 1.15rem; margin: 0 0 .25rem; }
-    .head p { font-size: .78rem; color: #64748b; margin: 0; }
-    .box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: .8rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-    .amount { font-size: 1.15rem; font-weight: 800; color: #1d4ed8; }
-    .qr-box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; text-align: center; background: #fafcff; margin-bottom: 1rem; }
-    .qr-box img { width: 180px; height: 180px; object-fit: contain; display: none; margin: 0 auto; background: #fff; padding: 6px; border-radius: 8px; border: 1px solid #e2e8f0; }
-    .qr-box img.ready { display: block; }
-    .qr-msg { font-size: .76rem; color: #64748b; word-break: break-word; text-align: left; }
-    .row { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; font-size: .78rem; border-bottom: 1px dashed #e2e8f0; }
-    .row:last-child { border-bottom: none; }
-    .k { color: #64748b; }
-    .v { font-weight: 700; text-align: right; word-break: break-word; }
-    .paid { display: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: .9rem; text-align: center; margin-bottom: 1rem; }
-    .paid.active { display: block; }
-    .btn { display: inline-flex; justify-content: center; align-items: center; gap: .4rem; width: 100%; padding: .6rem .9rem; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-weight: 700; font-size: .78rem; text-decoration: none; cursor: pointer; margin-top: .75rem; box-sizing: border-box; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .page {
+      height: 100dvh;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: .65rem .8rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: .5rem;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: .5rem .7rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+      flex-shrink: 0;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      min-width: 0;
+    }
+    .store-badge {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: .68rem;
+      font-weight: 800;
+      padding: .22rem .5rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .table-badge {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      font-size: .68rem;
+      font-weight: 800;
+      padding: .22rem .5rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-pill {
+      font-size: .66rem;
+      font-weight: 700;
+      padding: .22rem .52rem;
+      border-radius: 999px;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-pill.paid {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+    .main-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: .65rem .75rem;
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, .08);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: .45rem;
+    }
+    .total-strip {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: .48rem .68rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      flex-shrink: 0;
+    }
+    .total-label {
+      font-size: .64rem;
+      font-weight: 800;
+      color: #1d4ed8;
+      letter-spacing: .03em;
+    }
+    .total-sub {
+      font-size: .65rem;
+      color: #475569;
+    }
+    .total-amount {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1d4ed8;
+      white-space: nowrap;
+    }
+    .food-preview {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: .42rem .55rem;
+      flex-shrink: 0;
+    }
+    .food-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .food-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .food-title {
+      font-size: .75rem;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .food-sub {
+      font-size: .66rem;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: .08rem;
+    }
+    .qr-area {
+      border: 1px solid #e2e8f0;
+      background: #fafcff;
+      border-radius: 12px;
+      padding: .45rem;
+      text-align: center;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .25rem;
+    }
+    .qr-area img {
+      max-width: 100%;
+      max-height: clamp(110px, 22dvh, 175px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: none;
+      background: #ffffff;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .qr-area img.ready {
+      display: block;
+    }
+    .qr-hint {
+      font-size: .64rem;
+      color: #64748b;
+      line-height: 1.25;
+    }
+    .qr-msg {
+      font-size: .72rem;
+      color: #475569;
+      line-height: 1.3;
+      max-height: 100%;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .paid-banner {
+      display: none;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 12px;
+      padding: .75rem;
+      text-align: center;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .25rem;
+    }
+    .paid-banner.active {
+      display: flex;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .32rem .55rem;
+      border-top: 1px solid #e2e8f0;
+      padding-top: .45rem;
+      flex-shrink: 0;
+    }
+    .info-item {
+      min-width: 0;
+    }
+    .info-item.full {
+      grid-column: 1 / -1;
+    }
+    .info-k {
+      font-size: .6rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: .02em;
+    }
+    .info-v {
+      font-size: .71rem;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .back-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .38rem;
+      width: 100%;
+      padding: .52rem .75rem;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: .74rem;
+      text-decoration: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .back-btn:hover {
+      background: #f8fafc;
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="head">
-      <h1 id="title">Pembayaran QRIS</h1>
-      <p id="subtitle">Scan kode QR menggunakan aplikasi m-banking atau e-wallet pendukung QRIS.</p>
-    </div>
-
-    <div class="box">
-      <div>
-        <div style="font-size:.7rem;font-weight:700;color:#1d4ed8;">TOTAL TAGIHAN</div>
-        <div style="font-size:.7rem;color:#64748b;" id="statusText">Menunggu Pembayaran</div>
+  <div class="page">
+    <div class="top-bar">
+      <div class="brand-wrap">
+        <span class="store-badge" id="badgeToko"><i class="fas fa-store"></i> <span id="tokoLabel">Toko</span></span>
+        <span class="table-badge" id="badgeMeja"><i class="fas fa-chair"></i> <span id="mejaLabel">Meja -</span></span>
       </div>
-      <div class="amount" id="hargaText">Rp 0</div>
+      <span class="status-pill" id="statusPill">Menunggu</span>
     </div>
 
-    <div class="paid" id="paidBox">
-      <div style="font-weight:800;font-size:.95rem;"><i class="fas fa-check-circle"></i> Pembayaran Berhasil</div>
-      <div style="font-size:.76rem;margin-top:.2rem;">Pesanan <strong id="paidId">-</strong> sudah terkonfirmasi lunas.</div>
+    <div class="main-card">
+      <div class="total-strip">
+        <div>
+          <div class="total-label">TOTAL TAGIHAN QRIS</div>
+          <div class="total-sub" id="statusSub">Scan QR di m-banking atau e-wallet</div>
+        </div>
+        <div class="total-amount" id="hargaText">Rp 0</div>
+      </div>
+
+      <div class="food-preview">
+        <img id="foodImg" class="food-thumb" alt="Menu Pesanan" />
+        <div class="food-meta">
+          <div class="food-title" id="foodTitle">Menu Pesanan</div>
+          <div class="food-sub" id="foodSub">-</div>
+        </div>
+      </div>
+
+      <div class="paid-banner" id="paidBox">
+        <div style="font-weight:800;font-size:.9rem;"><i class="fas fa-check-circle"></i> Pembayaran Berhasil</div>
+        <div style="font-size:.72rem;">Pesanan <strong id="paidId">-</strong> sudah terkonfirmasi lunas.</div>
+      </div>
+
+      <div class="qr-area" id="qrPanel">
+        <div id="qrMsg" class="qr-msg">Memuat kode QR...</div>
+        <img id="qrImg" alt="QRIS" />
+        <div class="qr-hint" id="qrHint" style="display:none;">Arahkan kamera aplikasi pembayaran ke kode QR di atas.</div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-k">Nama Pemesan</div>
+          <div class="info-v" id="dName">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-k">Meja</div>
+          <div class="info-v" id="dMeja">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-k">ID Pesanan</div>
+          <div class="info-v" id="dOrder">-</div>
+        </div>
+        <div class="info-item">
+          <div class="info-k">Nama Toko</div>
+          <div class="info-v" id="dBusiness">-</div>
+        </div>
+        <div class="info-item full">
+          <div class="info-k">Rincian Pesanan</div>
+          <div class="info-v" id="dPaket">-</div>
+        </div>
+      </div>
     </div>
 
-    <div class="qr-box" id="qrPanel">
-      <div id="qrMsg" class="qr-msg" style="text-align:center;">Memuat kode QR...</div>
-      <img id="qrImg" alt="QRIS" />
-    </div>
-
-    <div>
-      <div class="row"><span class="k">ID Pesanan</span><span class="v" id="dOrder">-</span></div>
-      <div class="row"><span class="k">Rincian</span><span class="v" id="dPaket">-</span></div>
-      <div class="row"><span class="k">Nama</span><span class="v" id="dName">-</span></div>
-      <div class="row"><span class="k">Toko</span><span class="v" id="dBusiness">-</span></div>
-    </div>
-
-    <a href="javascript:history.back()" class="btn"><i class="fas fa-arrow-left"></i> Kembali</a>
+    <a href="javascript:history.back()" class="back-btn">
+      <i class="fas fa-arrow-left"></i> Kembali ke Pesanan
+    </a>
   </div>
 
   <script>
     const params = new URLSearchParams(location.search);
     const orderId = (params.get("order_id") || "").trim();
-    const paket = params.get("paket") || "-";
+    const paket = (params.get("paket") || "").trim();
     const harga = parseInt(params.get("harga") || "0", 10) || 0;
-    const name = params.get("name") || "-";
-    const business = params.get("business") || "-";
-    const toko = params.get("toko") || "";
+    const name = (params.get("name") || "-").trim() || "-";
+    const business = (params.get("business") || "").trim();
+    const toko = (params.get("toko") || "").trim();
+    const gambarParam = (params.get("gambar") || params.get("foto") || params.get("image") || "").trim();
 
-    document.getElementById("dOrder").innerText = orderId || "-";
-    document.getElementById("dPaket").innerText = paket;
+    let meja = (params.get("meja") || "").trim();
+    if (!meja && paket) {
+      const matchMeja = paket.match(/^(meja\s*[^:,-]+)/i);
+      if (matchMeja) meja = matchMeja[1].trim();
+    }
+    const mejaDisplay = meja || "-";
+    const tokoDisplay = business || toko || "SiteNexs";
+
+    function buildDefaultFoodSvg(labelText) {
+      const safeLabel = String(labelText || "Menu").slice(0, 18).replace(/[<>&"]/g, "");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="16" fill="#fff7ed"/><circle cx="60" cy="48" r="22" fill="#fdba74"/><path d="M32 76h56c0 12-12 20-28 20s-28-8-28-20z" fill="#fb923c"/><text x="60" y="110" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#9a3412">${safeLabel}</text></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    const foodImg = document.getElementById("foodImg");
+    const fallbackImg = buildDefaultFoodSvg(paket || tokoDisplay);
+    foodImg.onerror = () => {
+      foodImg.onerror = null;
+      foodImg.src = fallbackImg;
+    };
+    if (gambarParam && /^(https?:\/\/|data:image\/|\/)/i.test(gambarParam)) {
+      foodImg.src = gambarParam;
+    } else {
+      foodImg.src = fallbackImg;
+    }
+
+    document.getElementById("tokoLabel").innerText = tokoDisplay;
+    document.getElementById("mejaLabel").innerText = mejaDisplay;
     document.getElementById("dName").innerText = name;
-    document.getElementById("dBusiness").innerText = business;
+    document.getElementById("dMeja").innerText = mejaDisplay;
+    document.getElementById("dOrder").innerText = orderId || "-";
+    document.getElementById("dBusiness").innerText = tokoDisplay;
+    document.getElementById("dPaket").innerText = paket || "-";
+    document.getElementById("foodTitle").innerText = paket || "Pesanan Menu";
+    document.getElementById("foodSub").innerText = `${tokoDisplay} • ${mejaDisplay} • ${name}`;
     document.getElementById("hargaText").innerText = "Rp " + harga.toLocaleString("id-ID");
 
     const qrImg = document.getElementById("qrImg");
     const qrMsg = document.getElementById("qrMsg");
+    const qrHint = document.getElementById("qrHint");
+    const statusPill = document.getElementById("statusPill");
+    const statusSub = document.getElementById("statusSub");
 
     function setErrorText(text) {
-      qrMsg.style.textAlign = "left";
+      qrHint.style.display = "none";
       qrMsg.style.display = "block";
       qrMsg.innerText = text;
     }
@@ -89,7 +401,9 @@
     function markPaid() {
       if (timer) clearInterval(timer);
       document.getElementById("qrPanel").style.display = "none";
-      document.getElementById("statusText").innerText = "Pembayaran Lunas";
+      statusPill.innerText = "Lunas";
+      statusPill.classList.add("paid");
+      statusSub.innerText = "Pembayaran telah diterima";
       document.getElementById("paidId").innerText = orderId;
       document.getElementById("paidBox").classList.add("active");
     }
@@ -112,8 +426,15 @@
           setErrorText("Gagal memuat gambar QR.");
           return;
         }
-        qrImg.onload = () => { qrMsg.style.display = "none"; qrImg.classList.add("ready"); };
-        qrImg.onerror = () => { idx++; tryNext(); };
+        qrImg.onload = () => {
+          qrMsg.style.display = "none";
+          qrImg.classList.add("ready");
+          qrHint.style.display = "block";
+        };
+        qrImg.onerror = () => {
+          idx++;
+          tryNext();
+        };
         qrImg.src = candidates[idx];
       }
       tryNext();
@@ -139,8 +460,8 @@
             amount: harga,
             paket,
             customer_name: name,
-            business_name: business,
-            store_slug: toko
+            business_name: tokoDisplay,
+            store_slug: toko || tokoDisplay
           })
         });
         const data = await res.json().catch(() => ({}));
