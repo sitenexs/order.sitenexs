@@ -224,7 +224,7 @@
                 <label>Nama Toko / Pemilik</label>
                 <input type="text" id="reg-name" class="form-control" placeholder="Contoh: Kopi Senja" required>
                 <div class="slug-preview" id="slug-preview">
-                    Admin otomatis: https://<strong>nama-toko</strong>.order.sitenexs.com/admin
+                    Admin otomatis: https://<strong>nama-toko</strong>-order.sitenexs.com/admin
                 </div>
             </div>
             <div class="form-group">
@@ -290,7 +290,7 @@
         function buildStoreAdminUrl(slug) {
             const cleanSlug = toStoreSlug(slug);
             if (!cleanSlug) return FALLBACK_ADMIN_URL;
-            return `https://${cleanSlug}.order.sitenexs.com/admin`;
+            return `https://${cleanSlug}-order.sitenexs.com/admin`;
         }
 
         async function resolveUserStoreSlug(user) {
@@ -323,7 +323,6 @@
             box.textContent = '';
         }
 
-        // Ganti tab Masuk / Daftar
         const tabLogin = document.getElementById('tab-login');
         const tabRegister = document.getElementById('tab-register');
         const loginForm = document.getElementById('login-form');
@@ -345,14 +344,12 @@
             clearAlert();
         });
 
-        // Preview subdomain otomatis saat mengetik nama
         document.getElementById('reg-name').addEventListener('input', (e) => {
             const slug = toStoreSlug(e.target.value) || 'nama-toko';
             document.getElementById('slug-preview').innerHTML =
-                `Admin otomatis: https://<strong>${slug}</strong>.order.sitenexs.com/admin`;
+                `Admin otomatis: https://<strong>${slug}</strong>-order.sitenexs.com/admin`;
         });
 
-        // Proses Login -> Redirect ke https://<namatoko>.order.sitenexs.com/admin
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearAlert();
@@ -381,7 +378,6 @@
             }
         });
 
-        // Proses Daftar & Aktivasi Subdomain Otomatis -> Redirect ke https://<namatoko>.order.sitenexs.com/admin
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearAlert();
@@ -412,21 +408,19 @@
                     phone,
                     email,
                     slug,
-                    subdomain: `${slug}.order.sitenexs.com`,
+                    subdomain: `${slug}-order.sitenexs.com`,
                     createdAt: serverTimestamp(),
                     updatedAt: serverTimestamp()
                 };
 
-                // 1. Simpan profil toko di bawah user
                 await setDoc(doc(db, 'users', user.uid, 'store', 'profile'), storeData, { merge: true });
 
-                // 2. Simpan indeks publik per slug agar halaman pesan/admin bisa langsung baca dari subdomain
                 await setDoc(doc(db, 'stores', slug), {
                     user_id: user.uid,
                     name,
                     slug,
                     phone,
-                    subdomain: `${slug}.order.sitenexs.com`,
+                    subdomain: `${slug}-order.sitenexs.com`,
                     active: true,
                     updatedAt: serverTimestamp()
                 }, { merge: true });
