@@ -58,70 +58,7 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Layar Login Google Firebase */
-        #login-gate {
-            position: fixed;
-            inset: 0;
-            background: var(--bg-body);
-            z-index: 5000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 1rem;
-        }
-
-        .login-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-            padding: 1.9rem 1.5rem;
-            width: 100%;
-            max-width: 400px;
-            box-shadow: var(--shadow-md);
-            text-align: center;
-        }
-
-        .login-logo {
-            width: 52px;
-            height: 52px;
-            margin: 0 auto 0.85rem auto;
-            border-radius: var(--radius-md);
-            background: var(--primary-light);
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.4rem;
-            border: 1px solid #fed7aa;
-        }
-
-        .login-card h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.3rem; }
-        .login-card p { font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 1.35rem; }
-
-        .btn-google {
-            width: 100%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.65rem;
-            padding: 0.68rem 1rem;
-            background: #ffffff;
-            color: var(--text-main);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            font-family: inherit;
-            font-size: 0.82rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: var(--transition);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .btn-google:hover { background: #fafaf9; border-color: var(--primary); box-shadow: var(--shadow-md); }
-        .btn-google:disabled { opacity: 0.65; cursor: not-allowed; }
-
-        .app-shell { display: none; width: 100%; min-height: 100vh; }
-        .app-shell.authenticated { display: flex; }
+        .app-shell { display: flex; width: 100%; min-height: 100vh; }
 
         aside {
             width: 250px;
@@ -476,7 +413,7 @@
             display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
             padding: 0.48rem 0.8rem; font-size: 0.75rem; font-weight: 600;
             border-radius: var(--radius-sm); cursor: pointer; border: none; transition: var(--transition);
-            white-space: nowrap; font-family: inherit;
+            white-space: nowrap; font-family: inherit; text-decoration: none;
         }
         .btn:active { transform: scale(0.97); }
         .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 5px rgba(234, 88, 12, 0.22); }
@@ -612,20 +549,7 @@
         <span id="toast-message">Pesan notifikasi...</span>
     </div>
 
-    <!-- Layar Login Wajib Menggunakan Akun Google (Firebase Auth) -->
-    <div id="login-gate">
-        <div class="login-card">
-            <div class="login-logo"><i class="fas fa-mug-hot"></i></div>
-            <h2>Login Admin Sitenexs</h2>
-            <p>Masuk dengan akun Google asli (Firebase Auth). Setelah login, Anda akan mengatur <strong>Nama Toko</strong> untuk alamat <code>&lt;nama-toko&gt;.order.sitenexs.com/pesan</code>.</p>
-            <button type="button" id="btn-google-login" class="btn-google">
-                <i class="fab fa-google" style="color: #ea4335; font-size: 1rem;"></i>
-                <span>Masuk dengan Google</span>
-            </button>
-        </div>
-    </div>
-
-    <div class="app-shell" id="app-shell">
+    <div class="app-shell authenticated" id="app-shell">
         <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
         <aside id="sidebar">
@@ -636,13 +560,13 @@
             <div class="user-db-badge" id="user-db-status">
                 <img id="active-user-avatar" class="user-avatar" src="https://via.placeholder.com/32?text=U" alt="Foto Profil">
                 <div class="user-db-meta">
-                    <strong id="active-user-label">User: -</strong>
+                    <strong id="active-user-label">Menunggu sesi sign-in...</strong>
                     <span id="active-db-label">Toko: -</span>
                 </div>
             </div>
 
             <div class="store-url-pill" title="Alamat pemesanan pelanggan">
-                <span id="sidebar-store-domain">&lt;nama-toko&gt;.order.sitenexs.com/pesan</span>
+                <span id="sidebar-store-domain">&lt;nama-toko&gt;-order.sitenexs.com/pesan</span>
                 <button type="button" id="btn-edit-store" title="Ubah Nama Toko"><i class="fas fa-pen"></i></button>
             </div>
 
@@ -650,7 +574,7 @@
                 <li><a href="#" class="active"><i class="fas fa-utensils"></i> <span>Kelola Produk</span></a></li>
                 <li><button type="button" id="btn-menu-store"><i class="fas fa-store"></i> <span>Nama Toko & Domain</span></button></li>
                 <li><a href="#" id="link-customer-menu" target="_blank"><i class="fas fa-external-link-alt"></i> <span>Menu Pelanggan</span></a></li>
-                <li><button type="button" id="btn-logout"><i class="fas fa-right-from-bracket"></i> <span>Keluar</span></button></li>
+                <li><a href="sign-in.html" id="btn-signin-page"><i class="fas fa-right-to-bracket"></i> <span>Halaman Sign-In</span></a></li>
             </ul>
 
             <div class="sidebar-footer">
@@ -671,7 +595,7 @@
                     <button class="mobile-toggle-btn" id="mobile-toggle-btn"><i class="fas fa-bars"></i></button>
                     <div>
                         <h1 id="main-header-title">Katalog Produk Menu</h1>
-                        <p id="header-user-desc">Atur nama toko setelah login untuk mengaktifkan katalog & subdomain.</p>
+                        <p id="header-user-desc">Mengikuti akun email dari sesi sign-in aktif.</p>
                     </div>
                 </div>
                 <div class="header-actions">
@@ -721,13 +645,13 @@
         </main>
     </div>
 
-    <!-- Modal Wajib Input Nama Toko Setelah Login -->
+    <!-- Modal Pengaturan Nama Toko -->
     <div class="modal" id="store-modal" style="z-index: 4500;">
         <div class="modal-content">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
                 <div>
                     <h3 style="font-size: 1.05rem; font-weight: 700;"><i class="fas fa-store" style="color: var(--primary);"></i> Pengaturan Nama Toko</h3>
-                    <p style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem;">Nama toko akan digunakan untuk alamat <code>&lt;nama-toko&gt;.order.sitenexs.com/pesan</code>.</p>
+                    <p style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem;">Nama toko akan digunakan untuk alamat <code>&lt;nama-toko&gt;-order.sitenexs.com/pesan</code>.</p>
                 </div>
                 <button type="button" id="btn-close-store-x" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
             </div>
@@ -737,11 +661,11 @@
                     <label>Nama Toko</label>
                     <input type="text" id="store-name-input" class="form-control" placeholder="Contoh: Kopi Senja atau Warung Mbak Yanti" required>
                     <div class="slug-preview-box" id="store-slug-preview">
-                        URL Toko: https://<strong>nama-toko</strong>.order.sitenexs.com/pesan
+                        URL Toko: https://<strong>nama-toko</strong>-order.sitenexs.com/pesan
                     </div>
                 </div>
                 <div style="display: flex; gap: 0.55rem; justify-content: flex-end; margin-top: 1.15rem;">
-                    <button type="button" class="btn btn-secondary" id="btn-store-logout">Keluar</button>
+                    <button type="button" class="btn btn-secondary" id="btn-close-store">Tutup</button>
                     <button type="submit" class="btn btn-primary" id="btn-save-store"><i class="fas fa-check"></i> Simpan Nama Toko</button>
                 </div>
             </form>
@@ -862,9 +786,6 @@
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
         import {
             getAuth,
-            GoogleAuthProvider,
-            signInWithPopup,
-            signOut,
             onAuthStateChanged
         } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
         import {
@@ -891,7 +812,6 @@
             measurementId: "G-C7YL0Q7YRQ"
         };
 
-        // Ganti dengan URL & ANON KEY Supabase Anda jika ingin sinkron ke Supabase
         const SUPABASE_URL = "GANTI_DENGAN_SUPABASE_URL";
         const SUPABASE_ANON_KEY = "GANTI_DENGAN_SUPABASE_ANON_KEY";
 
@@ -900,7 +820,6 @@
 
         const auth = getAuth(app);
         const db = getFirestore(app);
-        const googleProvider = new GoogleAuthProvider();
 
         const hasSupabaseConfig =
             SUPABASE_URL &&
@@ -915,7 +834,6 @@
 
         let currentUser = null;
         let currentStore = { name: '', slug: '' };
-        let storeModalRequired = false;
         let products = [];
         let activeCategory = 'all';
 
@@ -928,33 +846,50 @@
                 .slice(0, 32);
         }
 
+        function getSlugFromHost() {
+            const host = window.location.hostname.toLowerCase();
+            const suffix = '-order.sitenexs.com';
+            if (host.endsWith(suffix)) {
+                const prefix = host.slice(0, -suffix.length);
+                return toStoreSlug(prefix.split('.')[0] || '');
+            }
+            return '';
+        }
+
+        function getUserSlugCacheKey(uid) {
+            return uid ? `sitenexs_store_slug_${uid}` : 'sitenexs_guest_store_slug';
+        }
+
         function updateSlugPreview() {
             const raw = document.getElementById('store-name-input').value;
             const slug = toStoreSlug(raw) || 'nama-toko';
             document.getElementById('store-slug-preview').innerHTML =
-                `URL Toko: https://<strong>${slug}</strong>.order.sitenexs.com/pesan`;
+                `URL Toko: https://<strong>${slug}</strong>-order.sitenexs.com/pesan`;
         }
 
         function applyStoreUI() {
             const hasStore = Boolean(currentStore.slug);
-            const displayName = currentStore.name || 'Sitenexs Admin';
+            const displayName = currentStore.name || (currentStore.slug ? currentStore.slug : 'Sitenexs Admin');
             const slug = currentStore.slug || 'nama-toko';
             const customerUrl = hasStore
-                ? `https://${currentStore.slug}.order.sitenexs.com/pesan`
+                ? `https://${currentStore.slug}-order.sitenexs.com/pesan`
                 : 'pesan.html';
 
             document.getElementById('sidebar-store-title').innerText = displayName;
-            document.getElementById('sidebar-store-domain').innerText = `${slug}.order.sitenexs.com/pesan`;
+            document.getElementById('sidebar-store-domain').innerText = `${slug}-order.sitenexs.com/pesan`;
             document.getElementById('link-customer-menu').href = customerUrl;
 
-            if (currentUser) {
-                document.getElementById('active-db-label').innerText = hasStore
-                    ? `Toko: ${displayName} (${currentStore.slug})`
-                    : 'Belum atur nama toko';
-                document.getElementById('header-user-desc').innerText = hasStore
-                    ? `Toko "${displayName}" → ${currentStore.slug}.order.sitenexs.com/pesan`
-                    : `Silakan masukkan nama toko untuk akun ${currentUser.email}.`;
-            }
+            const emailLabel = currentUser && currentUser.email
+                ? currentUser.email
+                : 'Belum ada sesi sign-in';
+
+            document.getElementById('active-user-label').innerText = emailLabel;
+            document.getElementById('active-db-label').innerText = hasStore
+                ? `Toko: ${displayName} (${currentStore.slug})`
+                : 'Toko: belum diatur';
+            document.getElementById('header-user-desc').innerText = hasStore
+                ? `Akun ${emailLabel} • ${currentStore.slug}-order.sitenexs.com/pesan`
+                : `Akun ${emailLabel} • Klik ikon edit untuk atur nama toko.`;
         }
 
         function showToast(message, type = 'success') {
@@ -969,107 +904,97 @@
             setTimeout(() => toast.classList.remove('show'), 3500);
         }
 
-        async function loginWithGoogle() {
-            const btn = document.getElementById('btn-google-login');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Menghubungkan ke Google...</span>';
-            try {
-                await signInWithPopup(auth, googleProvider);
-            } catch (err) {
-                console.error(err);
-                showToast('Gagal login Google: ' + (err.message || 'Dibatalkan'), 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fab fa-google" style="color: #ea4335; font-size: 1rem;"></i> <span>Masuk dengan Google</span>';
-            }
+        function getStorageScopeId() {
+            if (currentUser && currentUser.uid) return currentUser.uid;
+            if (currentStore.slug) return `slug_${currentStore.slug}`;
+            return 'public_store';
         }
 
-        async function logoutAdmin() {
-            try {
-                await signOut(auth);
-                showToast('Berhasil keluar dari akun Google.', 'success');
-            } catch (err) {
-                showToast('Gagal keluar: ' + err.message, 'error');
+        function userStoreDocRef() {
+            return doc(db, 'users', getStorageScopeId(), 'store', 'profile');
+        }
+
+        function userProductsCollection() {
+            return collection(db, 'users', getStorageScopeId(), 'products');
+        }
+
+        function userPaymentDocRef() {
+            return doc(db, 'users', getStorageScopeId(), 'settings', 'payment');
+        }
+
+        async function resolveInitialStore() {
+            const hostSlug = getSlugFromHost();
+            const cacheKey = getUserSlugCacheKey(currentUser ? currentUser.uid : '');
+            const cachedSlug = toStoreSlug(localStorage.getItem(cacheKey) || '');
+
+            if (currentUser) {
+                try {
+                    const snap = await getDoc(doc(db, 'users', currentUser.uid, 'store', 'profile'));
+                    if (snap.exists()) {
+                        const data = snap.data() || {};
+                        const resolvedSlug = toStoreSlug(data.slug || data.name || hostSlug || cachedSlug);
+                        if (resolvedSlug) {
+                            currentStore = {
+                                name: data.name || resolvedSlug,
+                                slug: resolvedSlug
+                            };
+                            localStorage.setItem(cacheKey, resolvedSlug);
+                            applyStoreUI();
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Firestore store profile warning:', err);
+                }
+
+                if (supabaseClient) {
+                    try {
+                        const { data } = await supabaseClient
+                            .from('stores')
+                            .select('*')
+                            .eq('user_id', currentUser.uid)
+                            .maybeSingle();
+                        if (data && (data.slug || data.name)) {
+                            const resolvedSlug = toStoreSlug(data.slug || data.name);
+                            currentStore = {
+                                name: data.name || resolvedSlug,
+                                slug: resolvedSlug
+                            };
+                            localStorage.setItem(cacheKey, resolvedSlug);
+                            applyStoreUI();
+                            return;
+                        }
+                    } catch (err) {
+                        console.warn('Supabase store profile warning:', err);
+                    }
+                }
             }
+
+            const fallbackSlug = hostSlug || cachedSlug;
+            currentStore = {
+                name: fallbackSlug,
+                slug: fallbackSlug
+            };
+            if (fallbackSlug) {
+                localStorage.setItem(cacheKey, fallbackSlug);
+            }
+            applyStoreUI();
         }
 
         onAuthStateChanged(auth, async (user) => {
             currentUser = user;
-            if (user) {
-                currentStore = { name: '', slug: '' };
-                products = [];
-                renderAdminProducts();
-                updateStats();
-
-                document.getElementById('active-user-label').innerText = user.displayName || user.email;
-                if (user.photoURL) {
-                    document.getElementById('active-user-avatar').src = user.photoURL;
-                }
-                document.getElementById('login-gate').style.display = 'none';
-                document.getElementById('app-shell').classList.add('authenticated');
-                applyStoreUI();
-
-                await loadStoreProfile();
-                if (currentStore.slug) {
-                    storeModalRequired = false;
-                    await fetchProductsAndSettings();
-                } else {
-                    storeModalRequired = true;
-                    document.getElementById('store-name-input').value = '';
-                    updateSlugPreview();
-                    openModal('store-modal');
-                }
+            if (user && user.photoURL) {
+                document.getElementById('active-user-avatar').src = user.photoURL;
             } else {
-                currentStore = { name: '', slug: '' };
-                storeModalRequired = false;
-                products = [];
-                document.getElementById('app-shell').classList.remove('authenticated');
-                document.getElementById('login-gate').style.display = 'flex';
+                document.getElementById('active-user-avatar').src = 'https://via.placeholder.com/32?text=U';
             }
+
+            await resolveInitialStore();
+            await fetchProductsAndSettings();
         });
-
-        function userStoreDocRef() {
-            return doc(db, 'users', currentUser.uid, 'store', 'profile');
-        }
-
-        async function loadStoreProfile() {
-            if (!currentUser) return;
-            try {
-                const snap = await getDoc(userStoreDocRef());
-                if (snap.exists()) {
-                    const data = snap.data() || {};
-                    if (data.slug) {
-                        currentStore = { name: data.name || data.slug, slug: toStoreSlug(data.slug) };
-                        localStorage.setItem('sitenexs_last_store_slug', currentStore.slug);
-                        applyStoreUI();
-                        return;
-                    }
-                }
-            } catch (err) {
-                console.warn('Firestore store profile warning:', err);
-            }
-
-            if (supabaseClient) {
-                try {
-                    const { data } = await supabaseClient
-                        .from('stores')
-                        .select('*')
-                        .eq('user_id', currentUser.uid)
-                        .maybeSingle();
-                    if (data && data.slug) {
-                        currentStore = { name: data.name || data.slug, slug: toStoreSlug(data.slug) };
-                        localStorage.setItem('sitenexs_last_store_slug', currentStore.slug);
-                        applyStoreUI();
-                    }
-                } catch (err) {
-                    console.warn('Supabase store profile warning:', err);
-                }
-            }
-        }
 
         async function saveStoreProfile(e) {
             e.preventDefault();
-            if (!currentUser) return;
 
             const rawName = document.getElementById('store-name-input').value.trim();
             const slug = toStoreSlug(rawName);
@@ -1082,16 +1007,24 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
 
+            const uid = currentUser ? currentUser.uid : getStorageScopeId();
             const profilePayload = {
-                user_id: currentUser.uid,
-                email: currentUser.email || '',
+                user_id: uid,
+                email: currentUser && currentUser.email ? currentUser.email : '',
                 name: rawName,
                 slug
             };
 
             try {
-                await setDoc(userStoreDocRef(), {
+                await setDoc(doc(db, 'users', uid, 'store', 'profile'), {
                     ...profilePayload,
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+
+                await setDoc(doc(db, 'stores', slug), {
+                    ...profilePayload,
+                    subdomain: `${slug}-order.sitenexs.com`,
+                    active: true,
                     updatedAt: serverTimestamp()
                 }, { merge: true });
 
@@ -1103,11 +1036,10 @@
                 }
 
                 currentStore = { name: rawName, slug };
-                storeModalRequired = false;
-                localStorage.setItem('sitenexs_last_store_slug', slug);
+                localStorage.setItem(getUserSlugCacheKey(currentUser ? currentUser.uid : ''), slug);
                 applyStoreUI();
                 closeModal('store-modal');
-                showToast(`Toko "${rawName}" tersimpan (${slug}.order.sitenexs.com/pesan)!`, 'success');
+                showToast(`Toko "${rawName}" tersimpan (${slug}-order.sitenexs.com/pesan)!`, 'success');
                 await fetchProductsAndSettings();
             } catch (err) {
                 console.error(err);
@@ -1118,35 +1050,27 @@
             }
         }
 
-        function openStoreModal(forceRequired = false) {
-            storeModalRequired = forceRequired || !currentStore.slug;
+        function openStoreModal() {
             document.getElementById('store-name-input').value = currentStore.name || '';
             updateSlugPreview();
             openModal('store-modal');
         }
 
-        function userProductsCollection() {
-            return collection(db, 'users', currentUser.uid, 'products');
-        }
-
-        function userPaymentDocRef() {
-            return doc(db, 'users', currentUser.uid, 'settings', 'payment');
-        }
-
         async function fetchProductsAndSettings() {
-            if (!currentUser || !currentStore.slug) return;
-            const uid = currentUser.uid;
-            const slug = currentStore.slug;
+            const uid = getStorageScopeId();
+            const slug = currentStore.slug || 'default';
             let loadedProducts = [];
 
-            if (supabaseClient) {
+            if (supabaseClient && currentStore.slug) {
                 try {
-                    const { data, error } = await supabaseClient
+                    const queryBuilder = supabaseClient
                         .from('products')
                         .select('*')
-                        .eq('user_id', uid)
-                        .eq('store_slug', slug)
-                        .order('id', { ascending: false });
+                        .eq('store_slug', slug);
+                    if (currentUser && currentUser.uid) {
+                        queryBuilder.eq('user_id', currentUser.uid);
+                    }
+                    const { data, error } = await queryBuilder.order('id', { ascending: false });
                     if (!error && Array.isArray(data)) loadedProducts = data;
                 } catch (err) {
                     console.warn('Supabase select warning:', err);
@@ -1176,13 +1100,16 @@
                 console.warn('Firestore settings warning:', err);
             }
 
-            if (!settingsObj.qris_img && !settingsObj.bank_info && supabaseClient) {
+            if (!settingsObj.qris_img && !settingsObj.bank_info && supabaseClient && currentStore.slug) {
                 try {
-                    const { data: sData } = await supabaseClient
+                    const sQuery = supabaseClient
                         .from('settings')
                         .select('*')
-                        .eq('user_id', uid)
                         .eq('store_slug', slug);
+                    if (currentUser && currentUser.uid) {
+                        sQuery.eq('user_id', currentUser.uid);
+                    }
+                    const { data: sData } = await sQuery;
                     if (sData) {
                         sData.forEach(row => { settingsObj[row.key] = row.value; });
                     }
@@ -1210,10 +1137,6 @@
 
         async function saveProduct(e) {
             e.preventDefault();
-            if (!currentUser || !currentStore.slug) {
-                openStoreModal(true);
-                return;
-            }
 
             const img = document.getElementById('product-img').value;
             if (!img) { showToast('Silakan pilih foto menu terlebih dahulu!', 'error'); return; }
@@ -1222,8 +1145,8 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
 
-            const uid = currentUser.uid;
-            const slug = currentStore.slug;
+            const uid = getStorageScopeId();
+            const slug = currentStore.slug || 'default';
             const existingId = document.getElementById('product-id').value;
             const productId = existingId || (`${slug}_prd_` + Date.now() + '_' + Math.floor(Math.random() * 1000));
             const payload = {
@@ -1263,7 +1186,6 @@
         }
 
         async function confirmDeleteProduct() {
-            if (!currentUser || !currentStore.slug) return;
             const id = document.getElementById('product-id').value;
             if (!id) return;
 
@@ -1271,16 +1193,19 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
 
+            const uid = getStorageScopeId();
+            const slug = currentStore.slug || 'default';
+
             try {
-                await deleteDoc(doc(db, 'users', currentUser.uid, 'products', String(id)));
+                await deleteDoc(doc(db, 'users', uid, 'products', String(id)));
 
                 if (supabaseClient) {
                     const { error } = await supabaseClient
                         .from('products')
                         .delete()
                         .eq('id', id)
-                        .eq('user_id', currentUser.uid)
-                        .eq('store_slug', currentStore.slug);
+                        .eq('user_id', uid)
+                        .eq('store_slug', slug);
                     if (error) console.warn('Supabase delete error:', error);
                 }
 
@@ -1298,17 +1223,13 @@
 
         async function savePaymentSettings(e) {
             e.preventDefault();
-            if (!currentUser || !currentStore.slug) {
-                openStoreModal(true);
-                return;
-            }
 
             const btn = document.getElementById('btn-save-settings');
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
 
-            const uid = currentUser.uid;
-            const slug = currentStore.slug;
+            const uid = getStorageScopeId();
+            const slug = currentStore.slug || 'default';
             const qrisVal = document.getElementById('setting-qris-img').value;
             const bankVal = document.getElementById('setting-bank-info').value;
 
@@ -1413,10 +1334,6 @@
         }
 
         function closeModal(id) {
-            if (id === 'store-modal' && storeModalRequired) {
-                showToast('Silakan simpan nama toko terlebih dahulu!', 'error');
-                return;
-            }
             const el = document.getElementById(id);
             el.classList.remove('show');
             setTimeout(() => el.style.display = 'none', 250);
@@ -1435,12 +1352,8 @@
         }
 
         function openAddModal() {
-            if (!currentStore.slug) {
-                openStoreModal(true);
-                return;
-            }
             document.getElementById('modal-title').innerText = 'Tambah Menu Baru';
-            document.getElementById('modal-subtitle').innerText = `Disimpan untuk toko ${currentStore.name || currentStore.slug}.`;
+            document.getElementById('modal-subtitle').innerText = `Disimpan untuk toko ${currentStore.name || currentStore.slug || 'aktif'}.`;
             document.getElementById('product-form').reset();
             document.getElementById('product-id').value = '';
             document.getElementById('product-img').value = '';
@@ -1472,17 +1385,14 @@
             openModal('product-modal');
         }
 
+        // Inisialisasi awal sebelum auth state selesai dimuat
+        resolveInitialStore().then(() => fetchProductsAndSettings());
+
         // Event listener tombol & form
-        document.getElementById('btn-google-login').addEventListener('click', loginWithGoogle);
-        document.getElementById('btn-logout').addEventListener('click', logoutAdmin);
-        document.getElementById('btn-store-logout').addEventListener('click', () => {
-            storeModalRequired = false;
-            closeModal('store-modal');
-            logoutAdmin();
-        });
-        document.getElementById('btn-edit-store').addEventListener('click', () => openStoreModal(false));
-        document.getElementById('btn-menu-store').addEventListener('click', () => openStoreModal(false));
+        document.getElementById('btn-edit-store').addEventListener('click', openStoreModal);
+        document.getElementById('btn-menu-store').addEventListener('click', openStoreModal);
         document.getElementById('btn-close-store-x').addEventListener('click', () => closeModal('store-modal'));
+        document.getElementById('btn-close-store').addEventListener('click', () => closeModal('store-modal'));
         document.getElementById('store-name-input').addEventListener('input', updateSlugPreview);
         document.getElementById('store-form').addEventListener('submit', saveStoreProfile);
 
