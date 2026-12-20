@@ -311,6 +311,13 @@
 
         let pendingUser = null;
 
+        // Bersihkan kunci global lama agar tidak terbawa antar akun
+        localStorage.removeItem('sitenexs_last_store_slug');
+
+        function getUserSlugCacheKey(uid) {
+            return `sitenexs_store_slug_${uid}`;
+        }
+
         function toStoreSlug(rawName) {
             return String(rawName || '')
                 .toLowerCase()
@@ -350,7 +357,7 @@
                 updatedAt: serverTimestamp()
             }, { merge: true });
 
-            localStorage.setItem('sitenexs_last_store_slug', slug);
+            localStorage.setItem(getUserSlugCacheKey(user.uid), slug);
             return slug;
         }
 
@@ -360,14 +367,17 @@
                 if (profileSnap.exists()) {
                     const data = profileSnap.data() || {};
                     const slugFromProfile = toStoreSlug(data.slug || data.name || '');
-                    if (slugFromProfile) return slugFromProfile;
+                    if (slugFromProfile) {
+                        localStorage.setItem(getUserSlugCacheKey(user.uid), slugFromProfile);
+                        return slugFromProfile;
+                    }
                 }
             } catch (err) {
                 console.warn('Gagal membaca profil toko dari Firestore:', err);
             }
 
-            const cachedSlug = toStoreSlug(localStorage.getItem('sitenexs_last_store_slug') || '');
-            if (cachedSlug) return cachedSlug;
+            const cachedUserSlug = toStoreSlug(localStorage.getItem(getUserSlugCacheKey(user.uid)) || '');
+            if (cachedUserSlug) return cachedUserSlug;
 
             return toStoreSlug(user.displayName || '');
         }
@@ -472,7 +482,7 @@
                     return;
                 }
 
-                // Pastikan dokumen stores/{slug} dan profil ada jika belum sempat dibuat
+                // Pastikan dokumen stores/{slug} dan profil ada
                 await saveStoreRecord(user, slug.replace(/-/g, ' '));
                 const targetUrl = buildStoreAdminUrl(slug);
 
