@@ -901,10 +901,6 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        setPersistence(auth, browserLocalPersistence).catch((err) => {
-            console.warn("Persistence warning:", err);
-        });
-
         const hasSupabaseConfig =
             SUPABASE_URL &&
             !SUPABASE_URL.startsWith("GANTI_") &&
@@ -921,6 +917,7 @@
         let products = [];
         let activeCategory = 'all';
         let isSigningOut = false;
+        let isRedirecting = false;
 
         function toStoreSlug(rawName) {
             return String(rawName || '')
@@ -968,9 +965,15 @@
             } catch (_) {}
         }
 
-        function redirectToSignIn() {
-            if (window.location.href === SIGNIN_PAGE_URL) return;
-            window.location.replace(SIGNIN_PAGE_URL);
+        function safeNavigate(url) {
+            if (isRedirecting) return;
+            try {
+                const current = new URL(window.location.href);
+                const target = new URL(url, window.location.href);
+                if (current.href === target.href) return;
+            } catch (_) {}
+            isRedirecting = true;
+            window.location.replace(url);
         }
 
         function updateSlugPreview() {
@@ -1100,36 +1103,51 @@
             applyStoreUI();
         }
 
-        onAuthStateChanged(auth, async (user) => {
-            if (!user) {
-                currentUser = null;
-                document.body.classList.add('auth-locked');
-                if (!isSigningOut) {
-                    redirectToSignIn();
+        async function startAuthGuard() {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+            } catch (err) {
+                console.warn("Persistence warning:", err);
+            }
+
+            if (typeof auth.authStateReady === 'function') {
+                await auth.authStateReady().catch(() => {});
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                if (isRedirecting) return;
+
+                if (!user) {
+                    currentUser = null;
+                    document.body.classList.add('auth-locked');
+                    if (!isSigningOut && window.location.hostname.toLowerCase() === 'order.sitenexs.com') {
+                        safeNavigate(SIGNIN_PAGE_URL);
+                    }
+                    return;
                 }
-                return;
-            }
 
-            currentUser = user;
-            document.body.classList.remove('auth-locked');
+                currentUser = user;
+                document.body.classList.remove('auth-locked');
 
-            if (user.photoURL) {
-                document.getElementById('active-user-avatar').src = user.photoURL;
-            } else {
-                document.getElementById('active-user-avatar').src = 'https://via.placeholder.com/32?text=U';
-            }
+                if (user.photoURL) {
+                    document.getElementById('active-user-avatar').src = user.photoURL;
+                } else {
+                    document.getElementById('active-user-avatar').src = 'https://via.placeholder.com/32?text=U';
+                }
 
-            await resolveInitialStore();
+                await resolveInitialStore();
 
-            // Jika berada di order.sitenexs.com/admin (bukan subdomain toko), arahkan ke <slug>-order.sitenexs.com/admin
-            const hostSlug = getSlugFromHost();
-            if (!hostSlug && currentStore.slug && window.location.hostname.toLowerCase() === 'order.sitenexs.com') {
-                window.location.replace(`https://${currentStore.slug}-order.sitenexs.com/admin`);
-                return;
-            }
+                const hostSlug = getSlugFromHost();
+                if (!hostSlug && currentStore.slug && window.location.hostname.toLowerCase() === 'order.sitenexs.com') {
+                    safeNavigate(`https://${currentStore.slug}-order.sitenexs.com/admin`);
+                    return;
+                }
 
-            await fetchProducts();
-        });
+                await fetchProducts();
+            });
+        }
+
+        startAuthGuard();
 
         async function handleLogout() {
             if (isSigningOut) return;
@@ -1149,13 +1167,13 @@
             clearAllSessionStorage();
             currentUser = null;
             document.body.classList.add('auth-locked');
-            redirectToSignIn();
+            safeNavigate(SIGNIN_PAGE_URL);
         }
 
         async function saveStoreProfile(e) {
             e.preventDefault();
             if (!currentUser) {
-                redirectToSignIn();
+                safeNavigate(SIGNIN_PAGE_URL);
                 return;
             }
 
@@ -1279,7 +1297,7 @@
         async function saveProduct(e) {
             e.preventDefault();
             if (!currentUser) {
-                redirectToSignIn();
+                safeNavigate(SIGNIN_PAGE_URL);
                 return;
             }
 
@@ -1332,7 +1350,7 @@
 
         async function confirmDeleteProduct() {
             if (!currentUser) {
-                redirectToSignIn();
+                safeNavigate(SIGNIN_PAGE_URL);
                 return;
             }
 
