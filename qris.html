@@ -1,1 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pembayaran QRIS — SiteNexs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 1rem; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; max-width: 420px; width: 100%; padding: 1.25rem; box-shadow: 0 12px 28px -8px rgba(15,23,42,.1); }
+    .head { text-align: center; margin-bottom: 1rem; }
+    .head h1 { font-size: 1.15rem; margin: 0 0 .25rem; }
+    .head p { font-size: .78rem; color: #64748b; margin: 0; }
+    .box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: .8rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .amount { font-size: 1.15rem; font-weight: 800; color: #1d4ed8; }
+    .qr-box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; text-align: center; background: #fafcff; margin-bottom: 1rem; }
+    .qr-box img { width: 180px; height: 180px; object-fit: contain; display: none; margin: 0 auto; background: #fff; padding: 6px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .qr-box img.ready { display: block; }
+    .row { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; font-size: .78rem; border-bottom: 1px dashed #e2e8f0; }
+    .row:last-child { border-bottom: none; }
+    .k { color: #64748b; }
+    .v { font-weight: 700; text-align: right; word-break: break-word; }
+    .paid { display: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: .9rem; text-align: center; margin-bottom: 1rem; }
+    .paid.active { display: block; }
+    .btn { display: inline-flex; justify-content: center; align-items: center; gap: .4rem; width: 100%; padding: .6rem .9rem; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-weight: 700; font-size: .78rem; text-decoration: none; cursor: pointer; margin-top: .75rem; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <h1 id="title">Pembayaran QRIS</h1>
+      <p id="subtitle">Scan kode QR menggunakan aplikasi m-banking atau e-wallet pendukung QRIS.</p>
+    </div>
 
+    <div class="box">
+      <div>
+        <div style="font-size:.7rem;font-weight:700;color:#1d4ed8;">TOTAL TAGIHAN</div>
+        <div style="font-size:.7rem;color:#64748b;" id="statusText">Menunggu Pembayaran</div>
+      </div>
+      <div class="amount" id="hargaText">Rp 0</div>
+    </div>
+
+    <div class="paid" id="paidBox">
+      <div style="font-weight:800;font-size:.95rem;"><i class="fas fa-check-circle"></i> Pembayaran Berhasil</div>
+      <div style="font-size:.76rem;margin-top:.2rem;">Pesanan <strong id="paidId">-</strong> sudah terkonfirmasi lunas.</div>
+    </div>
+
+    <div class="qr-box" id="qrPanel">
+      <div id="qrMsg" style="font-size:.76rem;color:#64748b;">Memuat kode QR...</div>
+      <img id="qrImg" alt="QRIS" />
+    </div>
+
+    <div>
+      <div class="row"><span class="k">ID Pesanan</span><span class="v" id="dOrder">-</span></div>
+      <div class="row"><span class="k">Rincian</span><span class="v" id="dPaket">-</span></div>
+      <div class="row"><span class="k">Nama</span><span class="v" id="dName">-</span></div>
+      <div class="row"><span class="k">Toko</span><span class="v" id="dBusiness">-</span></div>
+    </div>
+
+    <a href="javascript:history.back()" class="btn"><i class="fas fa-arrow-left"></i> Kembali</a>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const orderId = (params.get("order_id") || "").trim();
+    const paket = params.get("paket") || "-";
+    const harga = parseInt(params.get("harga") || "0", 10) || 0;
+    const name = params.get("name") || "-";
+    const business = params.get("business") || "-";
+    const toko = params.get("toko") || "";
+
+    document.getElementById("dOrder").innerText = orderId || "-";
+    document.getElementById("dPaket").innerText = paket;
+    document.getElementById("dName").innerText = name;
+    document.getElementById("dBusiness").innerText = business;
+    document.getElementById("hargaText").innerText = "Rp " + harga.toLocaleString("id-ID");
+
+    const qrImg = document.getElementById("qrImg");
+    const qrMsg = document.getElementById("qrMsg");
+
+    function showQr(qrUrl, qrString) {
+      const candidates = [];
+      if (qrUrl && /^(https?:\/\/|data:image\/)/i.test(qrUrl)) candidates.push(qrUrl);
+      if (qrString) {
+        const enc = encodeURIComponent(qrString);
+        candidates.push("https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=" + enc);
+        candidates.push("https://quickchart.io/qr?size=240&margin=2&text=" + enc);
+      }
+      if (!candidates.length) {
+        qrMsg.innerText = "Data QR belum tersedia dari gateway.";
+        return;
+      }
+      let idx = 0;
+      function tryNext() {
+        if (idx >= candidates.length) {
+          qrMsg.innerText = "Gagal memuat gambar QR.";
+          return;
+        }
+        qrImg.onload = () => { qrMsg.style.display = "none"; qrImg.classList.add("ready"); };
+        qrImg.onerror = () => { idx++; tryNext(); };
+        qrImg.src = candidates[idx];
+      }
+      tryNext();
+    }
+
+    async function initQr() {
+      const directUrl = params.get("qr_url") || "";
+      const directStr = params.get("qr_string") || "";
+      if (directUrl || directStr) {
+        showQr(directUrl, directStr);
+        return;
+      }
+      if (!orderId || harga <= 0) {
+        qrMsg.innerText = "Parameter order_id atau harga tidak valid.";
+        return;
+      }
+      try {
+        const res = await fetch("/api/create-qris", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_id: orderId, amount: harga, paket, customer_name: name, business_name: business, store_slug: toko })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          qrMsg.innerText = data.message || "Gagal membuat tagihan QRIS.";
+          return;
+        }
+        showQr(data.qr_url || "", data.qr_string || "");
+      } catch {
+        qrMsg.innerText = "Gangguan jaringan saat memuat QRIS.";
+      }
+    }
+
+    let timer = null;
+    async function checkStatus() {
+      if (!orderId) return;
+      try {
+        const res = await fetch("/api/order-status/" + encodeURIComponent(orderId), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (String(data.status || "").toLowerCase() === "paid") {
+          clearInterval(timer);
+          document.getElementById("qrPanel").style.display = "none";
+          document.getElementById("statusText").innerText = "Pembayaran Lunas";
+          document.getElementById("paidId").innerText = orderId;
+          document.getElementById("paidBox").classList.add("active");
+        }
+      } catch {}
+    }
+
+    initQr();
+    if (orderId) {
+      checkStatus();
+      timer = setInterval(checkStatus, 4000);
+    }
+  </script>
+</body>
+</html>
