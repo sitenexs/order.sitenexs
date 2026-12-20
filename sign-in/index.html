@@ -367,7 +367,7 @@
                 if (profileSnap.exists()) {
                     const data = profileSnap.data() || {};
                     const slugFromProfile = toStoreSlug(data.slug || data.name || '');
-                    if (slugFromProfile) {
+                    if (slugFromProfile && slugFromProfile.length >= 2) {
                         localStorage.setItem(getUserSlugCacheKey(user.uid), slugFromProfile);
                         return slugFromProfile;
                     }
@@ -376,10 +376,8 @@
                 console.warn('Gagal membaca profil toko dari Firestore:', err);
             }
 
-            const cachedUserSlug = toStoreSlug(localStorage.getItem(getUserSlugCacheKey(user.uid)) || '');
-            if (cachedUserSlug) return cachedUserSlug;
-
-            return toStoreSlug(user.displayName || '');
+            // Jika belum ada profil toko di Firestore, kembalikan kosong agar muncul input "Masukkan Nama Toko Kamu"
+            return "";
         }
 
         function showAlert(msg, type = 'error') {
