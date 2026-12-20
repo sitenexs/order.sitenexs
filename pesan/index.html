@@ -935,15 +935,15 @@
             <div style="margin-bottom: 0.85rem;">
                 <label style="font-size: 0.78rem; font-weight: 700; display: block; margin-bottom: 0.4rem;">Pilih Metode Pembayaran:</label>
                 <div class="payment-options">
-                    <label class="payment-card" onclick="selectPayment('qris')">
+                    <label class="payment-card" onclick="selectPayment('qris', this)">
                         <input type="radio" name="payment" value="QRIS">
                         <i class="fas fa-qrcode" style="font-size: 1.1rem; display: block; margin-bottom: 3px;"></i> QRIS
                     </label>
-                    <label class="payment-card" onclick="selectPayment('bank')">
+                    <label class="payment-card" onclick="selectPayment('bank', this)">
                         <input type="radio" name="payment" value="Bank Transfer">
                         <i class="fas fa-university" style="font-size: 1.1rem; display: block; margin-bottom: 3px;"></i> Transfer
                     </label>
-                    <label class="payment-card" onclick="selectPayment('kasir')">
+                    <label class="payment-card" onclick="selectPayment('kasir', this)">
                         <input type="radio" name="payment" value="Kasir">
                         <i class="fas fa-cash-register" style="font-size: 1.1rem; display: block; margin-bottom: 3px;"></i> Kasir
                     </label>
@@ -982,7 +982,30 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            getDoc,
+            getDocs,
+            setDoc,
+            onSnapshot,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDuN4zlRaSnmcUSuXE_E84IE7d3Mz8E-N4",
+            authDomain: "sitenexs-62919.firebaseapp.com",
+            databaseURL: "https://sitenexs-62919-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sitenexs-62919",
+            storageBucket: "sitenexs-62919.firebasestorage.app",
+            messagingSenderId: "1060348110644",
+            appId: "1:1060348110644:web:e45af14d5f26a9cf8e6761",
+            measurementId: "G-C7YL0Q7YRQ"
+        };
+
         const DEFAULT_SUPABASE_URL = 'https://xqcbyamxiekdxytntlno.supabase.co'; 
         const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhxY2J5YW14aWVrZHh5dG50bG5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MTM2NDIsImV4cCI6MjEwNTk4OTY0Mn0.pkytlWwjfKOQT9bWNS-nuNZReE7jFUi3ITk5ageyrkM';
 
@@ -1035,11 +1058,15 @@
         }
 
         const STORE_SLUG = resolveStoreSlug();
-        const STORE_DISPLAY_NAME = formatStoreDisplayName(STORE_SLUG);
+        let STORE_DISPLAY_NAME = formatStoreDisplayName(STORE_SLUG);
+        let ADMIN_SCOPE_ID = `slug_${STORE_SLUG}`;
 
         function storeKey(baseKey) {
             return `sitenexs_${STORE_SLUG}_${baseKey}`;
         }
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
 
         const { createClient } = supabase;
         let _supabase = createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
@@ -1051,6 +1078,7 @@
         let currentCategory = 'all';
         let activeOrderId = localStorage.getItem(storeKey('active_order_id')) || null;
         let currentPromptQty = 1;
+        let unsubscribeProducts = null;
 
         function applyStoreBranding() {
             document.getElementById('store-brand-name').innerText = STORE_DISPLAY_NAME;
@@ -1079,47 +1107,142 @@
             }, 3000);
         }
 
-        async function fetchMenuProducts() {
-            const { data, error } = await _supabase
-                .from('products')
-                .select('*')
-                .eq('store_slug', STORE_SLUG);
+        async function resolveAdminScope() {
+            try {
+                const storeSnap = await getDoc(doc(db, 'stores', STORE_SLUG));
+                if (storeSnap.exists()) {
+                    const sData = storeSnap.data() || {};
+                    if (sData.name) {
+                        STORE_DISPLAY_NAME = sData.name;
+                    }
+                    if (sData.user_id) {
+                        ADMIN_SCOPE_ID = sData.user_id;
+                    }
+                }
+            } catch (err) {
+                console.warn('Gagal membaca profil toko di Firestore:', err);
+            }
+            applyStoreBranding();
+        }
 
-            if (error) {
-                console.error('Gagal memuat menu dari Supabase:', error);
-                showToast('Gagal memuat menu dari server.', 'error');
-                products = [];
-                filterAndRenderMenu();
-                return;
+        function getCandidateScopes() {
+            const list = [];
+            if (ADMIN_SCOPE_ID && !list.includes(ADMIN_SCOPE_ID)) list.push(ADMIN_SCOPE_ID);
+            const slugScope = `slug_${STORE_SLUG}`;
+            if (!list.includes(slugScope)) list.push(slugScope);
+            if (!list.includes('public_store')) list.push('public_store');
+            return list;
+        }
+
+        async function fetchMenuProducts() {
+            let loaded = [];
+
+            for (const scopeId of getCandidateScopes()) {
+                try {
+                    const snap = await getDocs(collection(db, 'users', scopeId, 'products'));
+                    const rows = snap.docs
+                        .map(d => ({ id: d.id, ...d.data() }))
+                        .filter(item => !item.store_slug || sanitizeSlug(item.store_slug) === STORE_SLUG);
+                    if (rows.length > 0) {
+                        loaded = rows;
+                        ADMIN_SCOPE_ID = scopeId;
+                        break;
+                    }
+                } catch (err) {
+                    console.warn(`Gagal baca products dari scope ${scopeId}:`, err);
+                }
             }
 
-            products = (data || []).filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG);
+            if (loaded.length === 0) {
+                try {
+                    const { data, error } = await _supabase
+                        .from('products')
+                        .select('*')
+                        .eq('store_slug', STORE_SLUG);
+                    if (!error && Array.isArray(data) && data.length > 0) {
+                        loaded = data.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG);
+                    }
+                } catch (_) {}
+            }
+
+            products = loaded;
             filterAndRenderMenu();
+        }
+
+        function subscribeRealtimeProducts() {
+            if (unsubscribeProducts) {
+                unsubscribeProducts();
+                unsubscribeProducts = null;
+            }
+            try {
+                unsubscribeProducts = onSnapshot(
+                    collection(db, 'users', ADMIN_SCOPE_ID, 'products'),
+                    (snap) => {
+                        const rows = snap.docs
+                            .map(d => ({ id: d.id, ...d.data() }))
+                            .filter(item => !item.store_slug || sanitizeSlug(item.store_slug) === STORE_SLUG);
+                        if (rows.length > 0 || products.length > 0) {
+                            products = rows;
+                            filterAndRenderMenu();
+                        }
+                    },
+                    () => {}
+                );
+            } catch (_) {}
         }
 
         async function fetchPaymentSettings() {
             document.getElementById('dynamic-qris-img').src = 'QR.png';
             document.getElementById('dynamic-bank-info').innerHTML = 'Memuat informasi rekening...';
 
-            const { data, error } = await _supabase
-                .from('settings')
-                .select('*')
-                .eq('store_slug', STORE_SLUG);
+            let settingsData = null;
 
-            if (!error && data) {
-                const scopedRows = data.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG);
-                scopedRows.forEach(item => {
-                    if (item.key === 'qris_img' && item.value) {
-                        document.getElementById('dynamic-qris-img').src = item.value;
+            for (const scopeId of getCandidateScopes()) {
+                try {
+                    const paySnap = await getDoc(doc(db, 'users', scopeId, 'settings', 'payment'));
+                    if (paySnap.exists()) {
+                        const d = paySnap.data() || {};
+                        if (d.qris_img || d.bank_info) {
+                            settingsData = d;
+                            break;
+                        }
                     }
-                    if (item.key === 'bank_info' && item.value) {
-                        document.getElementById('dynamic-bank-info').innerHTML = item.value.replace(/\n/g, '<br>');
-                    }
-                });
+                } catch (err) {
+                    console.warn(`Gagal baca settings dari scope ${scopeId}:`, err);
+                }
             }
+
+            if (settingsData) {
+                if (settingsData.qris_img) {
+                    document.getElementById('dynamic-qris-img').src = settingsData.qris_img;
+                }
+                if (settingsData.bank_info) {
+                    document.getElementById('dynamic-bank-info').innerHTML = settingsData.bank_info.replace(/\n/g, '<br>');
+                }
+                return;
+            }
+
+            try {
+                const { data, error } = await _supabase
+                    .from('settings')
+                    .select('*')
+                    .eq('store_slug', STORE_SLUG);
+
+                if (!error && data) {
+                    const scopedRows = data.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG);
+                    scopedRows.forEach(item => {
+                        if (item.key === 'qris_img' && item.value) {
+                            document.getElementById('dynamic-qris-img').src = item.value;
+                        }
+                        if (item.key === 'bank_info' && item.value) {
+                            document.getElementById('dynamic-bank-info').innerHTML = item.value.replace(/\n/g, '<br>');
+                        }
+                    });
+                }
+            } catch (_) {}
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             applyStoreBranding();
 
             const savedTable = localStorage.getItem(storeKey('table'));
@@ -1144,27 +1267,13 @@
                 setInterval(checkOrderStatus, 3000); 
             }
 
-            fetchMenuProducts();
-            fetchPaymentSettings();
-
-            _supabase
-              .channel(`public:products:${STORE_SLUG}`)
-              .on(
-                  'postgres_changes',
-                  {
-                      event: '*',
-                      schema: 'public',
-                      table: 'products',
-                      filter: `store_slug=eq.${STORE_SLUG}`
-                  },
-                  () => {
-                      fetchMenuProducts();
-                  }
-              )
-              .subscribe();
+            await resolveAdminScope();
+            await fetchMenuProducts();
+            await fetchPaymentSettings();
+            subscribeRealtimeProducts();
         });
 
-        function submitWelcomeData() {
+        window.submitWelcomeData = function() {
             const tableInput = document.getElementById('welcome-table-number');
             const nameInput = document.getElementById('welcome-customer-name');
             
@@ -1202,12 +1311,12 @@
                     localStorage.setItem(storeKey('guide_shown'), 'true');
                 }, 400);
             }
-        }
+        };
 
-        function openGuideModal() { openModal('guide-modal'); }
-        function closeGuideModal() { closeModal('guide-modal'); }
+        window.openGuideModal = function() { openModal('guide-modal'); };
+        window.closeGuideModal = function() { closeModal('guide-modal'); };
 
-        function syncMeta(source) {
+        window.syncMeta = function(source) {
             let tableVal = '';
             let nameVal = '';
 
@@ -1225,16 +1334,16 @@
 
             localStorage.setItem(storeKey('table'), tableVal);
             localStorage.setItem(storeKey('name'), nameVal);
-        }
+        };
 
-        function filterCategory(cat, btn) {
+        window.filterCategory = function(cat, btn) {
             currentCategory = cat;
             document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             filterAndRenderMenu();
-        }
+        };
 
-        function filterAndRenderMenu() {
+        window.filterAndRenderMenu = function() {
             const container = document.getElementById('menu-list-container');
             const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
             const sortOrder = document.getElementById('sort-select').value;
@@ -1282,7 +1391,7 @@
                     </div>
                 `;
             });
-        }
+        };
 
         function openModal(modalId) {
             const modal = document.getElementById(modalId);
@@ -1296,7 +1405,7 @@
             setTimeout(() => modal.style.display = 'none', 300);
         }
 
-        function openDetailModal(id) {
+        window.openDetailModal = function(id) {
             const product = products.find(p => String(p.id) === String(id));
             if (!product) return;
             document.getElementById('detail-img').src = product.img || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&auto=format&fit=crop&q=80';
@@ -1309,11 +1418,11 @@
                 promptAddToCart(id);
             };
             openModal('detail-modal');
-        }
+        };
 
-        function closeDetailModal() { closeModal('detail-modal'); }
+        window.closeDetailModal = function() { closeModal('detail-modal'); };
 
-        function promptAddToCart(id) {
+        window.promptAddToCart = function(id) {
             const product = products.find(p => String(p.id) === String(id));
             if (!product) return;
 
@@ -1330,15 +1439,15 @@
                 closeConfirmModal();
             };
             openModal('confirm-modal');
-        }
+        };
 
-        function adjustPromptQty(change) {
+        window.adjustPromptQty = function(change) {
             currentPromptQty += change;
             if (currentPromptQty < 1) currentPromptQty = 1;
             document.getElementById('prompt-qty').innerText = currentPromptQty;
-        }
+        };
 
-        function closeConfirmModal() { closeModal('confirm-modal'); }
+        window.closeConfirmModal = function() { closeModal('confirm-modal'); };
 
         function addToCartWithQty(id, qty, note) {
             const product = products.find(p => String(p.id) === String(id));
@@ -1353,14 +1462,14 @@
             showToast(`Berhasil menambahkan ${qty}x ${product.name} ke pesanan.`, 'success');
         }
 
-        function updateCartQty(index, change) {
+        window.updateCartQty = function(index, change) {
             cart[index].qty += change;
             if (cart[index].qty <= 0) {
                 cart.splice(index, 1);
             }
             openCartModal();
             updateCartBar();
-        }
+        };
 
         function updateCartBar() {
             const cartBarInfo = document.getElementById('cart-bar-info');
@@ -1377,7 +1486,7 @@
             }
         }
 
-        function openCartModal() {
+        window.openCartModal = function() {
             const currentTable = localStorage.getItem(storeKey('table')) || '';
             const currentName = localStorage.getItem(storeKey('name')) || '';
             document.getElementById('modal-table-number').value = currentTable;
@@ -1411,14 +1520,14 @@
 
             document.getElementById('modal-total').innerText = 'Rp ' + totalPrice.toLocaleString('id-ID');
             openModal('cart-modal');
-        }
+        };
 
-        function closeCartModal() { closeModal('cart-modal'); }
+        window.closeCartModal = function() { closeModal('cart-modal'); };
 
-        function selectPayment(method) {
+        window.selectPayment = function(method, el) {
             selectedPaymentMethod = method;
             document.querySelectorAll('.payment-card').forEach(card => card.classList.remove('active'));
-            event.currentTarget.classList.add('active');
+            if (el) el.classList.add('active');
 
             document.getElementById('pay-qris').style.display = 'none';
             document.getElementById('pay-bank').style.display = 'none';
@@ -1435,9 +1544,9 @@
             } else {
                 proofSection.style.display = 'block';
             }
-        }
+        };
 
-        function handleProofUpload(event) {
+        window.handleProofUpload = function(event) {
             const file = event.target.files[0];
             if (!file) return;
 
@@ -1449,9 +1558,9 @@
                 showToast('Bukti pembayaran berhasil dilampirkan.', 'success');
             };
             reader.readAsDataURL(file);
-        }
+        };
 
-        async function checkoutOrder() {
+        window.checkoutOrder = async function() {
             const tableInputEl = document.getElementById('modal-table-number');
             const nameInputEl = document.getElementById('modal-customer-name');
             
@@ -1504,15 +1613,18 @@
                 status: 'Menunggu'
             };
 
-            const { error } = await _supabase.from('orders').insert([orderPayload]);
-            
-            if (error) {
-                console.warn('Gagal menyimpan ke tabel Supabase orders:', error);
-                showToast('Gagal mengirim pesanan ke server.', 'error');
-                btnCheckout.disabled = false;
-                btnCheckout.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Pesanan ke Kasir';
-                return;
+            try {
+                await setDoc(doc(db, 'users', ADMIN_SCOPE_ID, 'orders', orderIdFormatted), {
+                    ...orderPayload,
+                    createdAt: serverTimestamp()
+                });
+            } catch (err) {
+                console.warn('Gagal simpan order ke Firestore:', err);
             }
+
+            try {
+                await _supabase.from('orders').insert([orderPayload]);
+            } catch (_) {}
 
             localStorage.setItem(storeKey('active_order_id'), orderIdFormatted);
             activeOrderId = orderIdFormatted;
@@ -1532,9 +1644,9 @@
 
             btnCheckout.disabled = false;
             btnCheckout.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Pesanan ke Kasir';
-        }
+        };
 
-        async function callWaiter() {
+        window.callWaiter = async function() {
             const tableNumber = document.getElementById('table-number').value;
             if (!tableNumber) {
                 showToast('Mohon isi nomor meja Anda sebelum memanggil pelayan!', 'warning');
@@ -1548,9 +1660,19 @@
                 status: 'Pending'
             };
 
-            await _supabase.from('calls').insert([callData]);
+            try {
+                await setDoc(doc(db, 'users', ADMIN_SCOPE_ID, 'calls', `${STORE_SLUG}_call_${Date.now()}`), {
+                    ...callData,
+                    createdAt: serverTimestamp()
+                });
+            } catch (_) {}
+
+            try {
+                await _supabase.from('calls').insert([callData]);
+            } catch (_) {}
+
             showToast(`Pelayan telah dipanggil ke Meja ${tableNumber} (${STORE_DISPLAY_NAME}). Mohon tunggu sebentar.`, 'warning');
-        }
+        };
 
         function showActiveTracker(id, status) {
             document.getElementById('active-tracker').style.display = 'block';
@@ -1565,27 +1687,40 @@
 
         async function checkOrderStatus() {
             if (!activeOrderId) return;
-            
-            const { data } = await _supabase
-                .from('orders')
-                .select('*')
-                .eq('id', activeOrderId)
-                .eq('store_slug', STORE_SLUG)
-                .single();
 
-            if (data) {
-                showActiveTracker(data.id, data.status);
+            for (const scopeId of getCandidateScopes()) {
+                try {
+                    const snap = await getDoc(doc(db, 'users', scopeId, 'orders', activeOrderId));
+                    if (snap.exists()) {
+                        const d = snap.data() || {};
+                        showActiveTracker(d.id || activeOrderId, d.status || 'Menunggu');
+                        return;
+                    }
+                } catch (_) {}
             }
+
+            try {
+                const { data } = await _supabase
+                    .from('orders')
+                    .select('*')
+                    .eq('id', activeOrderId)
+                    .eq('store_slug', STORE_SLUG)
+                    .single();
+
+                if (data) {
+                    showActiveTracker(data.id, data.status);
+                }
+            } catch (_) {}
         }
 
-        function cancelActiveOrder() {
+        window.cancelActiveOrder = function() {
             if (confirm('Tutup atau selesaikan pelacakan pesanan ini?')) {
                 document.getElementById('active-tracker').style.display = 'none';
                 localStorage.removeItem(storeKey('active_order_id'));
                 activeOrderId = null;
                 showToast('Pelacakan pesanan ditutup.', 'info');
             }
-        }
+        };
     </script>
 </body>
 </html>
