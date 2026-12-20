@@ -139,7 +139,41 @@
             flex-shrink: 0;
         }
 
-        .sidebar-menu { list-style: none; padding: 1rem 0.75rem; flex: 1; }
+        .sidebar-info-card {
+            margin: 0.65rem 0.75rem 0 0.75rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius-sm);
+            padding: 0.65rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.38rem;
+            font-size: 0.68rem;
+        }
+
+        .sidebar-info-row {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--sidebar-text);
+            min-width: 0;
+        }
+
+        .sidebar-info-row i {
+            color: #fb923c;
+            width: 13px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-info-row span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #e7e5e4;
+        }
+
+        .sidebar-menu { list-style: none; padding: 0.85rem 0.75rem; flex: 1; }
         .sidebar-menu li { margin-bottom: 0.35rem; }
 
         .sidebar-menu a, .sidebar-menu button {
@@ -165,21 +199,6 @@
             background: rgba(234, 88, 12, 0.16);
             color: #fb923c;
         }
-
-        .sidebar-footer { padding: 0.85rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-
-        .payment-card-trigger {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: var(--radius-sm);
-            padding: 0.75rem;
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-            cursor: pointer;
-            transition: var(--transition);
-        }
-        .payment-card-trigger:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--primary); }
 
         .sidebar-overlay {
             display: none;
@@ -567,26 +586,26 @@
 
             <div class="store-url-pill" title="Alamat pemesanan pelanggan">
                 <span id="sidebar-store-domain">&lt;nama-toko&gt;-order.sitenexs.com/pesan</span>
-                <button type="button" id="btn-edit-store" title="Ubah Nama Toko"><i class="fas fa-pen"></i></button>
+                <button type="button" id="btn-edit-store" title="Ubah Profil Toko"><i class="fas fa-pen"></i></button>
+            </div>
+
+            <div class="sidebar-info-card">
+                <div class="sidebar-info-row" title="Email Toko">
+                    <i class="fas fa-envelope"></i>
+                    <span id="sidebar-store-email">Email toko: belum diatur</span>
+                </div>
+                <div class="sidebar-info-row" title="Nomor WA Kasir Penerima Pesanan">
+                    <i class="fab fa-whatsapp"></i>
+                    <span id="sidebar-cashier-wa">WA Kasir: belum diatur</span>
+                </div>
             </div>
 
             <ul class="sidebar-menu">
                 <li><a href="#" class="active"><i class="fas fa-utensils"></i> <span>Kelola Produk</span></a></li>
-                <li><button type="button" id="btn-menu-store"><i class="fas fa-store"></i> <span>Nama Toko & Domain</span></button></li>
+                <li><button type="button" id="btn-menu-store"><i class="fas fa-store"></i> <span>Profil & WA Kasir</span></button></li>
                 <li><a href="#" id="link-customer-menu" target="_blank"><i class="fas fa-external-link-alt"></i> <span>Menu Pelanggan</span></a></li>
                 <li><a href="sign-in.html" id="btn-signin-page"><i class="fas fa-right-to-bracket"></i> <span>Halaman Sign-In</span></a></li>
             </ul>
-
-            <div class="sidebar-footer">
-                <div class="payment-card-trigger" id="payment-card-trigger">
-                    <img id="qris-sidebar-thumb" src="https://via.placeholder.com/40?text=QR" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover; background: #fff;" alt="QRIS">
-                    <div style="flex: 1; overflow: hidden;">
-                        <div style="font-size: 0.78rem; font-weight: 700; color: #fff;">Metode Bayar</div>
-                        <div style="font-size: 0.68rem; color: var(--sidebar-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Atur QRIS & Rekening</div>
-                    </div>
-                    <i class="fas fa-sliders-h" style="color: var(--primary); font-size: 0.85rem;"></i>
-                </div>
-            </div>
         </aside>
 
         <main>
@@ -599,7 +618,7 @@
                     </div>
                 </div>
                 <div class="header-actions">
-                    <button class="btn btn-secondary" id="btn-open-qris"><i class="fas fa-qrcode"></i> Atur QRIS</button>
+                    <button class="btn btn-secondary" id="btn-open-store-header"><i class="fas fa-store"></i> Profil Toko</button>
                     <button class="btn btn-primary" id="btn-open-add"><i class="fas fa-plus"></i> Tambah Menu</button>
                 </div>
             </header>
@@ -645,28 +664,39 @@
         </main>
     </div>
 
-    <!-- Modal Pengaturan Nama Toko -->
+    <!-- Modal Pengaturan Profil Toko & WA Kasir -->
     <div class="modal" id="store-modal" style="z-index: 4500;">
         <div class="modal-content">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
                 <div>
-                    <h3 style="font-size: 1.05rem; font-weight: 700;"><i class="fas fa-store" style="color: var(--primary);"></i> Pengaturan Nama Toko</h3>
-                    <p style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem;">Nama toko akan digunakan untuk alamat <code>&lt;nama-toko&gt;-order.sitenexs.com/pesan</code>.</p>
+                    <h3 style="font-size: 1.05rem; font-weight: 700;"><i class="fas fa-store" style="color: var(--primary);"></i> Profil Toko & WA Kasir</h3>
+                    <p style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem;">Atur nama toko, email toko, dan nomor WhatsApp kasir penerima pesanan kostumer.</p>
                 </div>
                 <button type="button" id="btn-close-store-x" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
             </div>
 
             <form id="store-form">
                 <div class="form-group">
-                    <label>Nama Toko</label>
+                    <label for="store-name-input">Nama Toko</label>
                     <input type="text" id="store-name-input" class="form-control" placeholder="Contoh: Kopi Senja atau Warung Mbak Yanti" required>
                     <div class="slug-preview-box" id="store-slug-preview">
                         URL Toko: https://<strong>nama-toko</strong>-order.sitenexs.com/pesan
                     </div>
                 </div>
+
+                <div class="form-group">
+                    <label for="store-email-input">Email Toko</label>
+                    <input type="email" id="store-email-input" class="form-control" placeholder="Contoh: halo@kopisenja.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="store-cashier-wa-input">Nomor WA Kasir (Tempat Menerima Pesanan Kostumer)</label>
+                    <input type="tel" id="store-cashier-wa-input" class="form-control" placeholder="Contoh: 081234567890 atau 6281234567890" required>
+                </div>
+
                 <div style="display: flex; gap: 0.55rem; justify-content: flex-end; margin-top: 1.15rem;">
                     <button type="button" class="btn btn-secondary" id="btn-close-store">Tutup</button>
-                    <button type="submit" class="btn btn-primary" id="btn-save-store"><i class="fas fa-check"></i> Simpan Nama Toko</button>
+                    <button type="submit" class="btn btn-primary" id="btn-save-store"><i class="fas fa-check"></i> Simpan Profil Toko</button>
                 </div>
             </form>
         </div>
@@ -749,38 +779,6 @@
         </div>
     </div>
 
-    <!-- Modal Pengaturan Pembayaran -->
-    <div class="modal" id="payment-modal">
-        <div class="modal-content">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem;">
-                <h3 style="font-size: 1.05rem; font-weight: 700;"><i class="fas fa-wallet" style="color: var(--primary);"></i> Pengaturan Pembayaran</h3>
-                <button id="btn-close-payment-x" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
-            </div>
-            <form id="payment-settings-form">
-                <div class="form-group">
-                    <label>Gambar Kode QRIS Cafe</label>
-                    <label class="upload-zone" for="qris-file-input">
-                        <img id="qris-preview" class="img-preview" src="https://via.placeholder.com/60?text=QRIS" alt="QRIS">
-                        <div style="text-align: left;">
-                            <div style="font-weight: 700; font-size: 0.78rem; color: var(--primary);">Ganti Gambar QRIS</div>
-                            <div style="font-size: 0.68rem; color: var(--text-muted);">Klik untuk unggah kode QRIS terbaru</div>
-                        </div>
-                    </label>
-                    <input type="file" id="qris-file-input" style="display: none;" accept="image/*">
-                    <input type="hidden" id="setting-qris-img">
-                </div>
-                <div class="form-group">
-                    <label>Informasi Rekening Bank</label>
-                    <textarea id="setting-bank-info" class="form-control" rows="3" placeholder="Contoh: BCA 1234-5678 a.n Sitenexs Cafe" required></textarea>
-                </div>
-                <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem;">
-                    <button type="button" class="btn btn-secondary" id="btn-close-payment">Tutup</button>
-                    <button type="submit" class="btn btn-primary" id="btn-save-settings"><i class="fas fa-save"></i> Simpan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
@@ -833,7 +831,7 @@
                 : null;
 
         let currentUser = null;
-        let currentStore = { name: '', slug: '' };
+        let currentStore = { name: '', slug: '', email: '', cashier_wa: '' };
         let products = [];
         let activeCategory = 'all';
 
@@ -844,6 +842,13 @@
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/^-+|-+$/g, '')
                 .slice(0, 32);
+        }
+
+        function normalizeWaNumber(rawPhone) {
+            const digits = String(rawPhone || '').replace(/\D+/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('0')) return '62' + digits.slice(1);
+            return digits;
         }
 
         function getSlugFromHost() {
@@ -879,6 +884,12 @@
             document.getElementById('sidebar-store-domain').innerText = `${slug}-order.sitenexs.com/pesan`;
             document.getElementById('link-customer-menu').href = customerUrl;
 
+            const storeEmailDisplay = currentStore.email || (currentUser && currentUser.email) || 'belum diatur';
+            const cashierWaDisplay = currentStore.cashier_wa || 'belum diatur';
+
+            document.getElementById('sidebar-store-email').innerText = `Email: ${storeEmailDisplay}`;
+            document.getElementById('sidebar-cashier-wa').innerText = `WA Kasir: ${cashierWaDisplay}`;
+
             const emailLabel = currentUser && currentUser.email
                 ? currentUser.email
                 : 'Belum ada sesi sign-in';
@@ -888,8 +899,8 @@
                 ? `Toko: ${displayName} (${currentStore.slug})`
                 : 'Toko: belum diatur';
             document.getElementById('header-user-desc').innerText = hasStore
-                ? `Akun ${emailLabel} • ${currentStore.slug}-order.sitenexs.com/pesan`
-                : `Akun ${emailLabel} • Klik ikon edit untuk atur nama toko.`;
+                ? `${displayName} • ${storeEmailDisplay} • WA Kasir: ${cashierWaDisplay}`
+                : `Akun ${emailLabel} • Atur nama toko, email toko, dan WA kasir.`;
         }
 
         function showToast(message, type = 'success') {
@@ -910,16 +921,8 @@
             return 'public_store';
         }
 
-        function userStoreDocRef() {
-            return doc(db, 'users', getStorageScopeId(), 'store', 'profile');
-        }
-
         function userProductsCollection() {
             return collection(db, 'users', getStorageScopeId(), 'products');
-        }
-
-        function userPaymentDocRef() {
-            return doc(db, 'users', getStorageScopeId(), 'settings', 'payment');
         }
 
         async function resolveInitialStore() {
@@ -936,7 +939,9 @@
                         if (resolvedSlug) {
                             currentStore = {
                                 name: data.name || resolvedSlug,
-                                slug: resolvedSlug
+                                slug: resolvedSlug,
+                                email: data.email || currentUser.email || '',
+                                cashier_wa: data.cashier_wa || data.phone || ''
                             };
                             localStorage.setItem(cacheKey, resolvedSlug);
                             applyStoreUI();
@@ -958,7 +963,9 @@
                             const resolvedSlug = toStoreSlug(data.slug || data.name);
                             currentStore = {
                                 name: data.name || resolvedSlug,
-                                slug: resolvedSlug
+                                slug: resolvedSlug,
+                                email: data.email || currentUser.email || '',
+                                cashier_wa: data.cashier_wa || data.phone || ''
                             };
                             localStorage.setItem(cacheKey, resolvedSlug);
                             applyStoreUI();
@@ -973,7 +980,9 @@
             const fallbackSlug = hostSlug || cachedSlug;
             currentStore = {
                 name: fallbackSlug,
-                slug: fallbackSlug
+                slug: fallbackSlug,
+                email: (currentUser && currentUser.email) || '',
+                cashier_wa: ''
             };
             if (fallbackSlug) {
                 localStorage.setItem(cacheKey, fallbackSlug);
@@ -990,16 +999,28 @@
             }
 
             await resolveInitialStore();
-            await fetchProductsAndSettings();
+            await fetchProducts();
         });
 
         async function saveStoreProfile(e) {
             e.preventDefault();
 
             const rawName = document.getElementById('store-name-input').value.trim();
+            const rawEmail = document.getElementById('store-email-input').value.trim();
+            const rawCashierWa = document.getElementById('store-cashier-wa-input').value.trim();
+            const normalizedWa = normalizeWaNumber(rawCashierWa);
             const slug = toStoreSlug(rawName);
+
             if (!slug || slug.length < 2) {
                 showToast('Masukkan nama toko minimal 2 karakter huruf/angka!', 'error');
+                return;
+            }
+            if (!rawEmail) {
+                showToast('Masukkan email toko terlebih dahulu!', 'error');
+                return;
+            }
+            if (!normalizedWa || normalizedWa.length < 8) {
+                showToast('Masukkan nomor WA kasir yang valid!', 'error');
                 return;
             }
 
@@ -1010,9 +1031,11 @@
             const uid = currentUser ? currentUser.uid : getStorageScopeId();
             const profilePayload = {
                 user_id: uid,
-                email: currentUser && currentUser.email ? currentUser.email : '',
                 name: rawName,
-                slug
+                slug,
+                email: rawEmail,
+                cashier_wa: normalizedWa,
+                phone: normalizedWa
             };
 
             try {
@@ -1035,29 +1058,35 @@
                     if (error) console.warn('Supabase stores upsert warning:', error);
                 }
 
-                currentStore = { name: rawName, slug };
+                currentStore = {
+                    name: rawName,
+                    slug,
+                    email: rawEmail,
+                    cashier_wa: normalizedWa
+                };
                 localStorage.setItem(getUserSlugCacheKey(currentUser ? currentUser.uid : ''), slug);
                 applyStoreUI();
                 closeModal('store-modal');
-                showToast(`Toko "${rawName}" tersimpan (${slug}-order.sitenexs.com/pesan)!`, 'success');
-                await fetchProductsAndSettings();
+                showToast(`Profil toko "${rawName}" & WA kasir tersimpan!`, 'success');
+                await fetchProducts();
             } catch (err) {
                 console.error(err);
-                showToast('Gagal menyimpan nama toko: ' + err.message, 'error');
+                showToast('Gagal menyimpan profil toko: ' + err.message, 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-check"></i> Simpan Nama Toko';
+                btn.innerHTML = '<i class="fas fa-check"></i> Simpan Profil Toko';
             }
         }
 
         function openStoreModal() {
             document.getElementById('store-name-input').value = currentStore.name || '';
+            document.getElementById('store-email-input').value = currentStore.email || (currentUser && currentUser.email) || '';
+            document.getElementById('store-cashier-wa-input').value = currentStore.cashier_wa || '';
             updateSlugPreview();
             openModal('store-modal');
         }
 
-        async function fetchProductsAndSettings() {
-            const uid = getStorageScopeId();
+        async function fetchProducts() {
             const slug = currentStore.slug || 'default';
             let loadedProducts = [];
 
@@ -1091,48 +1120,6 @@
             products = loadedProducts;
             renderAdminProducts();
             updateStats();
-
-            let settingsObj = {};
-            try {
-                const paySnap = await getDoc(userPaymentDocRef());
-                if (paySnap.exists()) settingsObj = paySnap.data() || {};
-            } catch (err) {
-                console.warn('Firestore settings warning:', err);
-            }
-
-            if (!settingsObj.qris_img && !settingsObj.bank_info && supabaseClient && currentStore.slug) {
-                try {
-                    const sQuery = supabaseClient
-                        .from('settings')
-                        .select('*')
-                        .eq('store_slug', slug);
-                    if (currentUser && currentUser.uid) {
-                        sQuery.eq('user_id', currentUser.uid);
-                    }
-                    const { data: sData } = await sQuery;
-                    if (sData) {
-                        sData.forEach(row => { settingsObj[row.key] = row.value; });
-                    }
-                } catch (err) {
-                    console.warn('Supabase settings warning:', err);
-                }
-            }
-
-            applySettingsToForm(settingsObj);
-        }
-
-        function applySettingsToForm(settingsObj) {
-            const qrisVal = settingsObj.qris_img || '';
-            const bankVal = settingsObj.bank_info || '';
-            document.getElementById('setting-qris-img').value = qrisVal;
-            if (qrisVal) {
-                document.getElementById('qris-preview').src = qrisVal;
-                document.getElementById('qris-sidebar-thumb').src = qrisVal;
-            } else {
-                document.getElementById('qris-preview').src = 'https://via.placeholder.com/60?text=QRIS';
-                document.getElementById('qris-sidebar-thumb').src = 'https://via.placeholder.com/40?text=QR';
-            }
-            document.getElementById('setting-bank-info').value = bankVal;
         }
 
         async function saveProduct(e) {
@@ -1174,7 +1161,7 @@
                 }
 
                 showToast(existingId ? 'Perubahan menu disimpan!' : 'Menu baru ditambahkan!', 'success');
-                await fetchProductsAndSettings();
+                await fetchProducts();
                 closeModal('product-modal');
             } catch (err) {
                 console.error(err);
@@ -1210,7 +1197,7 @@
                 }
 
                 showToast('Produk berhasil dihapus.', 'success');
-                await fetchProductsAndSettings();
+                await fetchProducts();
                 closeModal('product-modal');
             } catch (err) {
                 console.error(err);
@@ -1218,45 +1205,6 @@
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = 'Ya, Hapus';
-            }
-        }
-
-        async function savePaymentSettings(e) {
-            e.preventDefault();
-
-            const btn = document.getElementById('btn-save-settings');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
-
-            const uid = getStorageScopeId();
-            const slug = currentStore.slug || 'default';
-            const qrisVal = document.getElementById('setting-qris-img').value;
-            const bankVal = document.getElementById('setting-bank-info').value;
-
-            try {
-                await setDoc(userPaymentDocRef(), {
-                    store_slug: slug,
-                    qris_img: qrisVal,
-                    bank_info: bankVal,
-                    updatedAt: serverTimestamp()
-                }, { merge: true });
-
-                if (supabaseClient) {
-                    const { error } = await supabaseClient.from('settings').upsert([
-                        { user_id: uid, store_slug: slug, key: 'qris_img', value: qrisVal },
-                        { user_id: uid, store_slug: slug, key: 'bank_info', value: bankVal }
-                    ], { onConflict: 'user_id,key' });
-                    if (error) console.warn('Supabase settings upsert error:', error);
-                }
-
-                closeModal('payment-modal');
-                showToast('Pengaturan pembayaran berhasil diperbarui!', 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-save"></i> Simpan';
             }
         }
 
@@ -1291,13 +1239,29 @@
             });
 
             if (filtered.length === 0) {
-                grid.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-utensils" style="font-size: 1.75rem; color: var(--border-subtle); margin-bottom: 0.6rem;"></i>
-                        <div style="font-weight: 700; color: var(--text-main); margin-bottom: 0.2rem;">Belum ada menu untuk toko ini</div>
-                        <div style="font-size: 0.76rem;">Klik "Tambah Menu" untuk menambahkan produk.</div>
-                    </div>
-                `;
+                const hasCashierWa = Boolean(normalizeWaNumber(currentStore.cashier_wa));
+                if (!hasCashierWa) {
+                    grid.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fab fa-whatsapp" style="font-size: 1.9rem; color: var(--primary); margin-bottom: 0.65rem;"></i>
+                            <div style="font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem;">Nomor WhatsApp Kasir Belum Di tambahkan</div>
+                            <div style="font-size: 0.76rem; margin-bottom: 0.85rem;">Yuk tambahkan nomor WhatsApp kasir kamu agar bisa menerima pesanan pelangan</div>
+                            <button type="button" class="btn btn-primary" id="btn-empty-add-wa">
+                                <i class="fab fa-whatsapp"></i> Tambah Nomor WA Kasir
+                            </button>
+                        </div>
+                    `;
+                    const addWaBtn = document.getElementById('btn-empty-add-wa');
+                    if (addWaBtn) addWaBtn.addEventListener('click', openStoreModal);
+                } else {
+                    grid.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-utensils" style="font-size: 1.75rem; color: var(--border-subtle); margin-bottom: 0.6rem;"></i>
+                            <div style="font-weight: 700; color: var(--text-main); margin-bottom: 0.2rem;">Belum ada menu untuk toko ini</div>
+                            <div style="font-size: 0.76rem;">Klik "Tambah Menu" untuk menambahkan produk.</div>
+                        </div>
+                    `;
+                }
                 return;
             }
 
@@ -1386,11 +1350,12 @@
         }
 
         // Inisialisasi awal sebelum auth state selesai dimuat
-        resolveInitialStore().then(() => fetchProductsAndSettings());
+        resolveInitialStore().then(() => fetchProducts());
 
         // Event listener tombol & form
         document.getElementById('btn-edit-store').addEventListener('click', openStoreModal);
         document.getElementById('btn-menu-store').addEventListener('click', openStoreModal);
+        document.getElementById('btn-open-store-header').addEventListener('click', openStoreModal);
         document.getElementById('btn-close-store-x').addEventListener('click', () => closeModal('store-modal'));
         document.getElementById('btn-close-store').addEventListener('click', () => closeModal('store-modal'));
         document.getElementById('store-name-input').addEventListener('input', updateSlugPreview);
@@ -1398,8 +1363,6 @@
 
         document.getElementById('mobile-toggle-btn').addEventListener('click', toggleSidebar);
         document.getElementById('sidebar-overlay').addEventListener('click', toggleSidebar);
-        document.getElementById('btn-open-qris').addEventListener('click', () => openModal('payment-modal'));
-        document.getElementById('payment-card-trigger').addEventListener('click', () => openModal('payment-modal'));
         document.getElementById('btn-open-add').addEventListener('click', openAddModal);
 
         document.querySelectorAll('.stat-card').forEach(card => {
@@ -1416,9 +1379,6 @@
         document.getElementById('product-modal').addEventListener('click', (e) => {
             if (e.target.id === 'product-modal') closeModal('product-modal');
         });
-        document.getElementById('payment-modal').addEventListener('click', (e) => {
-            if (e.target.id === 'payment-modal') closeModal('payment-modal');
-        });
 
         document.getElementById('btn-close-product-x').addEventListener('click', () => closeModal('product-modal'));
         document.getElementById('btn-close-product').addEventListener('click', () => closeModal('product-modal'));
@@ -1427,10 +1387,6 @@
         document.getElementById('btn-confirm-delete').addEventListener('click', confirmDeleteProduct);
         document.getElementById('product-form').addEventListener('submit', saveProduct);
 
-        document.getElementById('btn-close-payment-x').addEventListener('click', () => closeModal('payment-modal'));
-        document.getElementById('btn-close-payment').addEventListener('click', () => closeModal('payment-modal'));
-        document.getElementById('payment-settings-form').addEventListener('submit', savePaymentSettings);
-
         document.getElementById('product-img-file').addEventListener('change', (event) => {
             const file = event.target.files[0];
             if (!file) return;
@@ -1438,19 +1394,6 @@
             reader.onload = (e) => {
                 document.getElementById('product-img').value = e.target.result;
                 document.getElementById('img-preview-box').src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-
-        document.getElementById('qris-file-input').addEventListener('change', (event) => {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const base64Img = e.target.result;
-                document.getElementById('setting-qris-img').value = base64Img;
-                document.getElementById('qris-preview').src = base64Img;
-                document.getElementById('qris-sidebar-thumb').src = base64Img;
             };
             reader.readAsDataURL(file);
         });
