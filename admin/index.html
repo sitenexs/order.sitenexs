@@ -58,6 +58,35 @@
             -webkit-font-smoothing: antialiased;
         }
 
+        body.auth-locked .app-shell {
+            display: none;
+        }
+
+        .auth-gate-screen {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            background: var(--bg-body);
+        }
+
+        body.auth-locked .auth-gate-screen {
+            display: flex;
+        }
+
+        .auth-gate-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+        }
+
         .app-shell { display: flex; width: 100%; min-height: 100vh; }
 
         aside {
@@ -198,6 +227,35 @@
         .sidebar-menu a:hover, .sidebar-menu a.active, .sidebar-menu button:hover {
             background: rgba(234, 88, 12, 0.16);
             color: #fb923c;
+        }
+
+        .sidebar-footer {
+            padding: 0.85rem 0.75rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-logout {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            padding: 0.68rem 0.9rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-logout:hover {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #ffffff;
         }
 
         .sidebar-overlay {
@@ -561,7 +619,20 @@
         }
     </style>
 </head>
-<body>
+<body class="auth-locked">
+
+    <div class="auth-gate-screen" id="auth-gate-screen">
+        <div class="auth-gate-card">
+            <i class="fas fa-lock" style="font-size: 1.6rem; color: var(--primary); margin-bottom: 0.65rem;"></i>
+            <h2 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.3rem;">Sesi Login Diperlukan</h2>
+            <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Silakan masuk terlebih dahulu untuk mengakses halaman ini.
+            </p>
+            <a href="https://order.sitenexs.com/sign-in" id="btn-gate-signin" class="btn btn-primary" style="width: 100%;">
+                <i class="fas fa-right-to-bracket"></i> Masuk ke Akun
+            </a>
+        </div>
+    </div>
 
     <div id="toast-notification">
         <i id="toast-icon" class="fas fa-info-circle"></i>
@@ -604,8 +675,13 @@
                 <li><a href="#" class="active"><i class="fas fa-utensils"></i> <span>Kelola Produk</span></a></li>
                 <li><button type="button" id="btn-menu-store"><i class="fas fa-store"></i> <span>Profil & WA Kasir</span></button></li>
                 <li><a href="#" id="link-customer-menu" target="_blank"><i class="fas fa-external-link-alt"></i> <span>Menu Pelanggan</span></a></li>
-                <li><a href="sign-in.html" id="btn-signin-page"><i class="fas fa-right-to-bracket"></i> <span>Halaman Sign-In</span></a></li>
             </ul>
+
+            <div class="sidebar-footer">
+                <button type="button" class="btn-logout" id="btn-logout">
+                    <i class="fas fa-right-from-bracket"></i> <span>Keluar Akun</span>
+                </button>
+            </div>
         </aside>
 
         <main>
@@ -784,7 +860,10 @@
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
         import {
             getAuth,
-            onAuthStateChanged
+            setPersistence,
+            browserLocalPersistence,
+            onAuthStateChanged,
+            signOut
         } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
         import {
             getFirestore,
@@ -812,12 +891,19 @@
 
         const SUPABASE_URL = "GANTI_DENGAN_SUPABASE_URL";
         const SUPABASE_ANON_KEY = "GANTI_DENGAN_SUPABASE_ANON_KEY";
+        const SESSION_ACTIVE_KEY = "sitenexs_active_session_v1";
+        const LAST_SLUG_KEY = "sitenexs_last_store_slug_v1";
+        const SIGNIN_PAGE_URL = "https://order.sitenexs.com/sign-in";
 
         const app = initializeApp(firebaseConfig);
         try { getAnalytics(app); } catch (_) {}
 
         const auth = getAuth(app);
         const db = getFirestore(app);
+
+        setPersistence(auth, browserLocalPersistence).catch((err) => {
+            console.warn("Persistence warning:", err);
+        });
 
         const hasSupabaseConfig =
             SUPABASE_URL &&
@@ -834,6 +920,7 @@
         let currentStore = { name: '', slug: '', email: '', cashier_wa: '' };
         let products = [];
         let activeCategory = 'all';
+        let isSigningOut = false;
 
         function toStoreSlug(rawName) {
             return String(rawName || '')
@@ -863,6 +950,27 @@
 
         function getUserSlugCacheKey(uid) {
             return uid ? `sitenexs_store_slug_${uid}` : 'sitenexs_guest_store_slug';
+        }
+
+        function clearAllSessionStorage() {
+            try {
+                localStorage.removeItem(SESSION_ACTIVE_KEY);
+                localStorage.removeItem(LAST_SLUG_KEY);
+                const keysToRemove = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && (k.startsWith("sitenexs_") || k.startsWith("firebase:"))) {
+                        keysToRemove.push(k);
+                    }
+                }
+                keysToRemove.forEach((k) => localStorage.removeItem(k));
+                sessionStorage.clear();
+            } catch (_) {}
+        }
+
+        function redirectToSignIn() {
+            if (window.location.href === SIGNIN_PAGE_URL) return;
+            window.location.replace(SIGNIN_PAGE_URL);
         }
 
         function updateSlugPreview() {
@@ -944,6 +1052,7 @@
                                 cashier_wa: data.cashier_wa || data.phone || ''
                             };
                             localStorage.setItem(cacheKey, resolvedSlug);
+                            localStorage.setItem(LAST_SLUG_KEY, resolvedSlug);
                             applyStoreUI();
                             return;
                         }
@@ -968,6 +1077,7 @@
                                 cashier_wa: data.cashier_wa || data.phone || ''
                             };
                             localStorage.setItem(cacheKey, resolvedSlug);
+                            localStorage.setItem(LAST_SLUG_KEY, resolvedSlug);
                             applyStoreUI();
                             return;
                         }
@@ -991,19 +1101,63 @@
         }
 
         onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                currentUser = null;
+                document.body.classList.add('auth-locked');
+                if (!isSigningOut) {
+                    redirectToSignIn();
+                }
+                return;
+            }
+
             currentUser = user;
-            if (user && user.photoURL) {
+            document.body.classList.remove('auth-locked');
+
+            if (user.photoURL) {
                 document.getElementById('active-user-avatar').src = user.photoURL;
             } else {
                 document.getElementById('active-user-avatar').src = 'https://via.placeholder.com/32?text=U';
             }
 
             await resolveInitialStore();
+
+            // Jika berada di order.sitenexs.com/admin (bukan subdomain toko), arahkan ke <slug>-order.sitenexs.com/admin
+            const hostSlug = getSlugFromHost();
+            if (!hostSlug && currentStore.slug && window.location.hostname.toLowerCase() === 'order.sitenexs.com') {
+                window.location.replace(`https://${currentStore.slug}-order.sitenexs.com/admin`);
+                return;
+            }
+
             await fetchProducts();
         });
 
+        async function handleLogout() {
+            if (isSigningOut) return;
+            isSigningOut = true;
+            const btn = document.getElementById('btn-logout');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Keluar...</span>';
+            }
+
+            try {
+                await signOut(auth);
+            } catch (err) {
+                console.warn('Sign out warning:', err);
+            }
+
+            clearAllSessionStorage();
+            currentUser = null;
+            document.body.classList.add('auth-locked');
+            redirectToSignIn();
+        }
+
         async function saveStoreProfile(e) {
             e.preventDefault();
+            if (!currentUser) {
+                redirectToSignIn();
+                return;
+            }
 
             const rawName = document.getElementById('store-name-input').value.trim();
             const rawEmail = document.getElementById('store-email-input').value.trim();
@@ -1028,7 +1182,7 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
 
-            const uid = currentUser ? currentUser.uid : getStorageScopeId();
+            const uid = currentUser.uid;
             const profilePayload = {
                 user_id: uid,
                 name: rawName,
@@ -1064,7 +1218,8 @@
                     email: rawEmail,
                     cashier_wa: normalizedWa
                 };
-                localStorage.setItem(getUserSlugCacheKey(currentUser ? currentUser.uid : ''), slug);
+                localStorage.setItem(getUserSlugCacheKey(uid), slug);
+                localStorage.setItem(LAST_SLUG_KEY, slug);
                 applyStoreUI();
                 closeModal('store-modal');
                 showToast(`Profil toko "${rawName}" & WA kasir tersimpan!`, 'success');
@@ -1087,6 +1242,7 @@
         }
 
         async function fetchProducts() {
+            if (!currentUser) return;
             const slug = currentStore.slug || 'default';
             let loadedProducts = [];
 
@@ -1095,10 +1251,8 @@
                     const queryBuilder = supabaseClient
                         .from('products')
                         .select('*')
-                        .eq('store_slug', slug);
-                    if (currentUser && currentUser.uid) {
-                        queryBuilder.eq('user_id', currentUser.uid);
-                    }
+                        .eq('store_slug', slug)
+                        .eq('user_id', currentUser.uid);
                     const { data, error } = await queryBuilder.order('id', { ascending: false });
                     if (!error && Array.isArray(data)) loadedProducts = data;
                 } catch (err) {
@@ -1124,6 +1278,10 @@
 
         async function saveProduct(e) {
             e.preventDefault();
+            if (!currentUser) {
+                redirectToSignIn();
+                return;
+            }
 
             const img = document.getElementById('product-img').value;
             if (!img) { showToast('Silakan pilih foto menu terlebih dahulu!', 'error'); return; }
@@ -1132,7 +1290,7 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
 
-            const uid = getStorageScopeId();
+            const uid = currentUser.uid;
             const slug = currentStore.slug || 'default';
             const existingId = document.getElementById('product-id').value;
             const productId = existingId || (`${slug}_prd_` + Date.now() + '_' + Math.floor(Math.random() * 1000));
@@ -1173,6 +1331,11 @@
         }
 
         async function confirmDeleteProduct() {
+            if (!currentUser) {
+                redirectToSignIn();
+                return;
+            }
+
             const id = document.getElementById('product-id').value;
             if (!id) return;
 
@@ -1180,7 +1343,7 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
 
-            const uid = getStorageScopeId();
+            const uid = currentUser.uid;
             const slug = currentStore.slug || 'default';
 
             try {
@@ -1349,10 +1512,8 @@
             openModal('product-modal');
         }
 
-        // Inisialisasi awal sebelum auth state selesai dimuat
-        resolveInitialStore().then(() => fetchProducts());
-
         // Event listener tombol & form
+        document.getElementById('btn-logout').addEventListener('click', handleLogout);
         document.getElementById('btn-edit-store').addEventListener('click', openStoreModal);
         document.getElementById('btn-menu-store').addEventListener('click', openStoreModal);
         document.getElementById('btn-open-store-header').addEventListener('click', openStoreModal);
