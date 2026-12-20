@@ -12,11 +12,6 @@
     <!-- CDN Supabase JS Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <!-- CDN Firebase Compat (Auth + Firestore) -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
     <style>
         :root {
             --primary: #ea580c;
@@ -100,18 +95,8 @@
             border: 1px solid #fed7aa;
         }
 
-        .login-card h2 {
-            font-size: 1.15rem;
-            font-weight: 700;
-            margin-bottom: 0.3rem;
-        }
-
-        .login-card p {
-            font-size: 0.76rem;
-            color: var(--text-muted);
-            line-height: 1.45;
-            margin-bottom: 1.35rem;
-        }
+        .login-card h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.3rem; }
+        .login-card p { font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 1.35rem; }
 
         .btn-google {
             width: 100%;
@@ -132,26 +117,11 @@
             box-shadow: var(--shadow-sm);
         }
 
-        .btn-google:hover {
-            background: #fafaf9;
-            border-color: var(--primary);
-            box-shadow: var(--shadow-md);
-        }
+        .btn-google:hover { background: #fafaf9; border-color: var(--primary); box-shadow: var(--shadow-md); }
+        .btn-google:disabled { opacity: 0.65; cursor: not-allowed; }
 
-        .btn-google:disabled {
-            opacity: 0.65;
-            cursor: not-allowed;
-        }
-
-        .app-shell {
-            display: none;
-            width: 100%;
-            min-height: 100vh;
-        }
-
-        .app-shell.authenticated {
-            display: flex;
-        }
+        .app-shell { display: none; width: 100%; min-height: 100vh; }
+        .app-shell.authenticated { display: flex; }
 
         aside {
             width: 250px;
@@ -191,36 +161,16 @@
         }
 
         .user-avatar {
-            width: 32px;
-            height: 32px;
+            width: 32px; height: 32px;
             border-radius: 50%;
             object-fit: cover;
             background: #292524;
             flex-shrink: 0;
         }
 
-        .user-db-meta {
-            min-width: 0;
-            flex: 1;
-        }
-
-        .user-db-meta strong {
-            display: block;
-            color: #fb923c;
-            font-size: 0.74rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .user-db-meta span {
-            color: var(--sidebar-text);
-            font-size: 0.65rem;
-            display: block;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
+        .user-db-meta { min-width: 0; flex: 1; }
+        .user-db-meta strong { display: block; color: #fb923c; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-db-meta span { color: var(--sidebar-text); font-size: 0.65rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         .sidebar-menu { list-style: none; padding: 1rem 0.75rem; flex: 1; }
         .sidebar-menu li { margin-bottom: 0.35rem; }
@@ -262,10 +212,7 @@
             cursor: pointer;
             transition: var(--transition);
         }
-        .payment-card-trigger:hover {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: var(--primary);
-        }
+        .payment-card-trigger:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--primary); }
 
         .sidebar-overlay {
             display: none;
@@ -629,7 +576,7 @@
             <div class="login-logo"><i class="fas fa-mug-hot"></i></div>
             <h2>Login Admin Sitenexs</h2>
             <p>Masuk dengan akun Google asli (Firebase Auth). Data produk dan pembayaran disimpan terpisah per akun di <strong>Firebase Firestore & Supabase</strong>.</p>
-            <button type="button" id="btn-google-login" class="btn-google" onclick="loginWithGoogle()">
+            <button type="button" id="btn-google-login" class="btn-google">
                 <i class="fab fa-google" style="color: #ea4335; font-size: 1rem;"></i>
                 <span>Masuk dengan Google</span>
             </button>
@@ -637,7 +584,7 @@
     </div>
 
     <div class="app-shell" id="app-shell">
-        <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
         <aside id="sidebar">
             <div class="sidebar-brand">
@@ -657,11 +604,11 @@
                 <li><a href="pelayan.html"><i class="fas fa-cash-register"></i> <span>Kasir / Pelayan</span></a></li>
                 <li><a href="../laporan-penjualan/"><i class="fas fa-chart-line"></i> <span>Laporan Penjualan</span></a></li>
                 <li><a href="pesan.html" target="_blank"><i class="fas fa-external-link-alt"></i> <span>Menu Pelanggan</span></a></li>
-                <li><button type="button" onclick="logoutAdmin()"><i class="fas fa-right-from-bracket"></i> <span>Keluar</span></button></li>
+                <li><button type="button" id="btn-logout"><i class="fas fa-right-from-bracket"></i> <span>Keluar</span></button></li>
             </ul>
 
             <div class="sidebar-footer">
-                <div class="payment-card-trigger" onclick="openModal('payment-modal')">
+                <div class="payment-card-trigger" id="payment-card-trigger">
                     <img id="qris-sidebar-thumb" src="https://via.placeholder.com/40?text=QR" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover; background: #fff;" alt="QRIS">
                     <div style="flex: 1; overflow: hidden;">
                         <div style="font-size: 0.78rem; font-weight: 700; color: #fff;">Metode Bayar</div>
@@ -675,34 +622,34 @@
         <main>
             <header>
                 <div class="header-top">
-                    <button class="mobile-toggle-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                    <button class="mobile-toggle-btn" id="mobile-toggle-btn"><i class="fas fa-bars"></i></button>
                     <div>
                         <h1>Katalog Produk Menu</h1>
                         <p id="header-user-desc">Disinkronkan ke Firebase Firestore & Supabase per akun Google.</p>
                     </div>
                 </div>
                 <div class="header-actions">
-                    <button class="btn btn-secondary" onclick="openModal('payment-modal')"><i class="fas fa-qrcode"></i> Atur QRIS</button>
-                    <button class="btn btn-primary" onclick="openAddModal()"><i class="fas fa-plus"></i> Tambah Menu</button>
+                    <button class="btn btn-secondary" id="btn-open-qris"><i class="fas fa-qrcode"></i> Atur QRIS</button>
+                    <button class="btn btn-primary" id="btn-open-add"><i class="fas fa-plus"></i> Tambah Menu</button>
                 </div>
             </header>
 
             <div class="stats-grid">
-                <div class="stat-card" onclick="setCategoryFilter('all')" title="Klik untuk tampilkan semua">
+                <div class="stat-card" data-filter="all" title="Klik untuk tampilkan semua">
                     <div class="stat-icon"><i class="fas fa-layer-group"></i></div>
                     <div class="stat-info">
                         <h4>Total Menu</h4>
                         <span id="stat-total-products">0</span>
                     </div>
                 </div>
-                <div class="stat-card" onclick="setCategoryFilter('makanan')" title="Klik untuk filter Makanan">
+                <div class="stat-card" data-filter="makanan" title="Klik untuk filter Makanan">
                     <div class="stat-icon" style="background: #ffedd5; color: #c2410c;"><i class="fas fa-bowl-food"></i></div>
                     <div class="stat-info">
                         <h4>Makanan</h4>
                         <span id="stat-makanan">0</span>
                     </div>
                 </div>
-                <div class="stat-card" onclick="setCategoryFilter('minuman')" title="Klik untuk filter Minuman">
+                <div class="stat-card" data-filter="minuman" title="Klik untuk filter Minuman">
                     <div class="stat-icon" style="background: #dcfce7; color: #15803d;"><i class="fas fa-mug-saucer"></i></div>
                     <div class="stat-info">
                         <h4>Minuman & Snack</h4>
@@ -713,14 +660,14 @@
 
             <div class="toolbar-box">
                 <div class="filter-group">
-                    <button class="filter-pill active" data-cat="all" onclick="setCategoryFilter('all')">Semua</button>
-                    <button class="filter-pill" data-cat="makanan" onclick="setCategoryFilter('makanan')">Makanan</button>
-                    <button class="filter-pill" data-cat="minuman" onclick="setCategoryFilter('minuman')">Minuman</button>
-                    <button class="filter-pill" data-cat="snack" onclick="setCategoryFilter('snack')">Snack</button>
+                    <button class="filter-pill active" data-cat="all">Semua</button>
+                    <button class="filter-pill" data-cat="makanan">Makanan</button>
+                    <button class="filter-pill" data-cat="minuman">Minuman</button>
+                    <button class="filter-pill" data-cat="snack">Snack</button>
                 </div>
                 <div class="search-wrapper">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="search-product" placeholder="Cari nama menu..." class="form-control" oninput="renderAdminProducts()">
+                    <input type="text" id="search-product" placeholder="Cari nama menu..." class="form-control">
                 </div>
             </div>
 
@@ -729,17 +676,17 @@
     </div>
 
     <!-- Modal Pop-up Kelola Produk -->
-    <div class="modal" id="product-modal" onclick="handleBackdropClick(event, 'product-modal')">
+    <div class="modal" id="product-modal">
         <div class="modal-content">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem;">
                 <div>
                     <h3 id="modal-title" style="font-size: 1.05rem; font-weight: 700;">Kelola Menu</h3>
                     <p id="modal-subtitle" style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem;">Ubah informasi produk atau hapus dari daftar.</p>
                 </div>
-                <button onclick="closeProductModal()" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
+                <button id="btn-close-product-x" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
             </div>
 
-            <form id="product-form" onsubmit="saveProduct(event)">
+            <form id="product-form">
                 <input type="hidden" id="product-id">
                 
                 <div class="form-group">
@@ -751,7 +698,7 @@
                             <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 0.1rem;">Klik untuk unggah gambar (JPG, PNG, WEBP)</div>
                         </div>
                     </label>
-                    <input type="file" id="product-img-file" style="display: none;" accept="image/*" onchange="handleImageUpload(event)">
+                    <input type="file" id="product-img-file" style="display: none;" accept="image/*">
                     <input type="hidden" id="product-img" required>
                 </div>
 
@@ -785,19 +732,19 @@
                         <i class="fas fa-exclamation-triangle"></i> Hapus menu ini?
                     </div>
                     <div style="display: flex; gap: 0.35rem; flex-shrink: 0;">
-                        <button type="button" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.72rem;" onclick="toggleDeleteConfirm(false)">Batal</button>
-                        <button type="button" class="btn btn-danger-solid" style="padding: 0.3rem 0.65rem; font-size: 0.72rem;" id="btn-confirm-delete" onclick="confirmDeleteProduct()">Ya, Hapus</button>
+                        <button type="button" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.72rem;" id="btn-cancel-delete">Batal</button>
+                        <button type="button" class="btn btn-danger-solid" style="padding: 0.3rem 0.65rem; font-size: 0.72rem;" id="btn-confirm-delete">Ya, Hapus</button>
                     </div>
                 </div>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; padding-top: 0.9rem; border-top: 1px solid var(--border-subtle); gap: 0.5rem;">
                     <div>
-                        <button type="button" id="btn-trigger-delete" class="btn btn-danger" onclick="toggleDeleteConfirm(true)" style="display: none;">
+                        <button type="button" id="btn-trigger-delete" class="btn btn-danger" style="display: none;">
                             <i class="fas fa-trash-alt"></i> Hapus
                         </button>
                     </div>
                     <div style="display: flex; gap: 0.5rem;">
-                        <button type="button" class="btn btn-secondary" onclick="closeProductModal()">Tutup</button>
+                        <button type="button" class="btn btn-secondary" id="btn-close-product">Tutup</button>
                         <button type="submit" id="btn-submit-product" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button>
                     </div>
                 </div>
@@ -806,13 +753,13 @@
     </div>
 
     <!-- Modal Pengaturan Pembayaran -->
-    <div class="modal" id="payment-modal" onclick="handleBackdropClick(event, 'payment-modal')">
+    <div class="modal" id="payment-modal">
         <div class="modal-content">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem;">
                 <h3 style="font-size: 1.05rem; font-weight: 700;"><i class="fas fa-wallet" style="color: var(--primary);"></i> Pengaturan Pembayaran</h3>
-                <button onclick="closeModal('payment-modal')" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
+                <button id="btn-close-payment-x" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
             </div>
-            <form id="payment-settings-form" onsubmit="savePaymentSettings(event)">
+            <form id="payment-settings-form">
                 <div class="form-group">
                     <label>Gambar Kode QRIS Cafe</label>
                     <label class="upload-zone" for="qris-file-input">
@@ -822,7 +769,7 @@
                             <div style="font-size: 0.68rem; color: var(--text-muted);">Klik untuk unggah kode QRIS terbaru</div>
                         </div>
                     </label>
-                    <input type="file" id="qris-file-input" style="display: none;" accept="image/*" onchange="handleQrisUpload(event)">
+                    <input type="file" id="qris-file-input" style="display: none;" accept="image/*">
                     <input type="hidden" id="setting-qris-img">
                 </div>
                 <div class="form-group">
@@ -830,52 +777,91 @@
                     <textarea id="setting-bank-info" class="form-control" rows="3" placeholder="Contoh: BCA 1234-5678 a.n Sitenexs Cafe" required></textarea>
                 </div>
                 <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem;">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('payment-modal')">Tutup</button>
+                    <button type="button" class="btn btn-secondary" id="btn-close-payment">Tutup</button>
                     <button type="submit" class="btn btn-primary" id="btn-save-settings"><i class="fas fa-save"></i> Simpan</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <script>
-        // ============================================================
-        // 1. KONFIGURASI FIREBASE (Ganti dengan config Firebase Anda)
-        // ============================================================
-        const FIREBASE_CONFIG = {
-            apiKey: "GANTI_DENGAN_API_KEY_FIREBASE",
-            authDomain: "GANTI_DENGAN_PROJECT_ID.firebaseapp.com",
-            projectId: "GANTI_DENGAN_PROJECT_ID",
-            storageBucket: "GANTI_DENGAN_PROJECT_ID.appspot.com",
-            messagingSenderId: "GANTI_DENGAN_SENDER_ID",
-            appId: "GANTI_DENGAN_APP_ID"
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            getDoc,
+            getDocs,
+            setDoc,
+            deleteDoc,
+            query,
+            orderBy,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDuN4zlRaSnmcUSuXE_E84IE7d3Mz8E-N4",
+            authDomain: "sitenexs-62919.firebaseapp.com",
+            databaseURL: "https://sitenexs-62919-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sitenexs-62919",
+            storageBucket: "sitenexs-62919.firebasestorage.app",
+            messagingSenderId: "1060348110644",
+            appId: "1:1060348110644:web:e45af14d5f26a9cf8e6761",
+            measurementId: "G-C7YL0Q7YRQ"
         };
 
-        // ============================================================
-        // 2. KONFIGURASI SUPABASE (Ganti dengan URL & ANON KEY Anda)
-        // ============================================================
+        // Ganti dengan URL & ANON KEY Supabase Anda jika ingin sinkron ke Supabase
         const SUPABASE_URL = "GANTI_DENGAN_SUPABASE_URL";
         const SUPABASE_ANON_KEY = "GANTI_DENGAN_SUPABASE_ANON_KEY";
 
-        // Inisialisasi Firebase & Supabase
-        firebase.initializeApp(FIREBASE_CONFIG);
-        const auth = firebase.auth();
-        const db = firebase.firestore();
-        const googleProvider = new firebase.auth.GoogleAuthProvider();
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const app = initializeApp(firebaseConfig);
+        try { getAnalytics(app); } catch (_) {}
+
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        const hasSupabaseConfig =
+            SUPABASE_URL &&
+            !SUPABASE_URL.startsWith("GANTI_") &&
+            SUPABASE_ANON_KEY &&
+            !SUPABASE_ANON_KEY.startsWith("GANTI_");
+
+        const supabaseClient =
+            hasSupabaseConfig && window.supabase && typeof window.supabase.createClient === "function"
+                ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+                : null;
 
         let currentUser = null;
         let products = [];
         let activeCategory = 'all';
 
-        // ============================================================
-        // 3. AUTENTIKASI GOOGLE ASLI (FIREBASE AUTH)
-        // ============================================================
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast-notification');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+            toast.className = '';
+            toast.classList.add(type);
+            toastIcon.className = type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+            toastMsg.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
         async function loginWithGoogle() {
             const btn = document.getElementById('btn-google-login');
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Menghubungkan ke Google...</span>';
             try {
-                await auth.signInWithPopup(googleProvider);
+                await signInWithPopup(auth, googleProvider);
             } catch (err) {
                 console.error(err);
                 showToast('Gagal login Google: ' + (err.message || 'Dibatalkan'), 'error');
@@ -887,19 +873,22 @@
 
         async function logoutAdmin() {
             try {
-                await auth.signOut();
+                await signOut(auth);
                 showToast('Berhasil keluar dari akun Google.', 'success');
             } catch (err) {
                 showToast('Gagal keluar: ' + err.message, 'error');
             }
         }
 
-        auth.onAuthStateChanged((user) => {
+        onAuthStateChanged(auth, (user) => {
             currentUser = user;
             if (user) {
                 document.getElementById('active-user-label').innerText = user.displayName || user.email;
-                document.getElementById('active-db-label').innerText = `Firebase + Supabase (${user.email})`;
-                document.getElementById('header-user-desc').innerText = `Data produk & pembayaran milik ${user.email} tersimpan di Firebase & Supabase.`;
+                document.getElementById('active-db-label').innerText = supabaseClient
+                    ? `Firebase + Supabase (${user.email})`
+                    : `Firebase Firestore (${user.email})`;
+                document.getElementById('header-user-desc').innerText =
+                    `Data produk & pembayaran milik ${user.email} tersimpan terpisah per akun.`;
                 if (user.photoURL) {
                     document.getElementById('active-user-avatar').src = user.photoURL;
                 }
@@ -913,44 +902,40 @@
             }
         });
 
-        // Helper path koleksi per user di Firestore
-        function userProductsCol() {
-            return db.collection('users').doc(currentUser.uid).collection('products');
+        function userProductsCollection() {
+            return collection(db, 'users', currentUser.uid, 'products');
         }
 
-        function userPaymentDoc() {
-            return db.collection('users').doc(currentUser.uid).collection('settings').doc('payment');
+        function userPaymentDocRef() {
+            return doc(db, 'users', currentUser.uid, 'settings', 'payment');
         }
 
-        // ============================================================
-        // 4. BACA DATA (FIREBASE + SUPABASE) PER USER
-        // ============================================================
         async function fetchProductsAndSettings() {
             if (!currentUser) return;
             const uid = currentUser.uid;
             let loadedProducts = [];
 
-            // Ambil produk dari Supabase berdasarkan user_id
-            try {
-                const { data, error } = await supabaseClient
-                    .from('products')
-                    .select('*')
-                    .eq('user_id', uid)
-                    .order('id', { ascending: false });
-                if (!error && Array.isArray(data)) {
-                    loadedProducts = data;
+            if (supabaseClient) {
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('products')
+                        .select('*')
+                        .eq('user_id', uid)
+                        .order('id', { ascending: false });
+                    if (!error && Array.isArray(data)) loadedProducts = data;
+                } catch (err) {
+                    console.warn('Supabase select warning:', err);
                 }
-            } catch (err) {
-                console.warn('Supabase select warning:', err);
             }
 
-            // Jika Supabase kosong/gagal, fallback dari Firebase Firestore
             if (loadedProducts.length === 0) {
                 try {
-                    const snap = await userProductsCol().orderBy('updatedAt', 'desc').get();
-                    loadedProducts = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                } catch (err) {
-                    console.warn('Firestore select warning:', err);
+                    const q = query(userProductsCollection(), orderBy('updatedAt', 'desc'));
+                    const snap = await getDocs(q);
+                    loadedProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                } catch (_) {
+                    const snap = await getDocs(userProductsCollection());
+                    loadedProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 }
             }
 
@@ -958,27 +943,22 @@
             renderAdminProducts();
             updateStats();
 
-            // Ambil pengaturan pembayaran dari Firebase Firestore dulu, lalu cek Supabase
             let settingsObj = {};
             try {
-                const paySnap = await userPaymentDoc().get();
-                if (paySnap.exists) {
-                    settingsObj = paySnap.data() || {};
-                }
+                const paySnap = await getDoc(userPaymentDocRef());
+                if (paySnap.exists()) settingsObj = paySnap.data() || {};
             } catch (err) {
                 console.warn('Firestore settings warning:', err);
             }
 
-            if (!settingsObj.qris_img && !settingsObj.bank_info) {
+            if (!settingsObj.qris_img && !settingsObj.bank_info && supabaseClient) {
                 try {
                     const { data: sData } = await supabaseClient
                         .from('settings')
                         .select('*')
                         .eq('user_id', uid);
                     if (sData) {
-                        sData.forEach(row => {
-                            settingsObj[row.key] = row.value;
-                        });
+                        sData.forEach(row => { settingsObj[row.key] = row.value; });
                     }
                 } catch (err) {
                     console.warn('Supabase settings warning:', err);
@@ -1002,9 +982,6 @@
             document.getElementById('setting-bank-info').value = bankVal;
         }
 
-        // ============================================================
-        // 5. SIMPAN & HAPUS PRODUK (KE FIREBASE + SUPABASE)
-        // ============================================================
         async function saveProduct(e) {
             e.preventDefault();
             if (!currentUser) return;
@@ -1030,21 +1007,21 @@
             };
 
             try {
-                // 1) Simpan ke Firebase Firestore
-                await userProductsCol().doc(String(productId)).set({
+                await setDoc(doc(db, 'users', uid, 'products', String(productId)), {
                     ...payload,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    updatedAt: serverTimestamp()
                 }, { merge: true });
 
-                // 2) Simpan ke Supabase (upsert berdasarkan id)
-                const { error } = await supabaseClient
-                    .from('products')
-                    .upsert(payload, { onConflict: 'id' });
-                if (error) console.warn('Supabase upsert error:', error);
+                if (supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from('products')
+                        .upsert(payload, { onConflict: 'id' });
+                    if (error) console.warn('Supabase upsert error:', error);
+                }
 
-                showToast(existingId ? 'Perubahan menu disimpan ke Firebase & Supabase!' : 'Menu baru ditambahkan ke Firebase & Supabase!', 'success');
+                showToast(existingId ? 'Perubahan menu disimpan!' : 'Menu baru ditambahkan!', 'success');
                 await fetchProductsAndSettings();
-                closeProductModal();
+                closeModal('product-modal');
             } catch (err) {
                 console.error(err);
                 showToast('Gagal menyimpan produk: ' + err.message, 'error');
@@ -1064,20 +1041,20 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
 
             try {
-                // 1) Hapus dari Firebase Firestore
-                await userProductsCol().doc(String(id)).delete();
+                await deleteDoc(doc(db, 'users', currentUser.uid, 'products', String(id)));
 
-                // 2) Hapus dari Supabase
-                const { error } = await supabaseClient
-                    .from('products')
-                    .delete()
-                    .eq('id', id)
-                    .eq('user_id', currentUser.uid);
-                if (error) console.warn('Supabase delete error:', error);
+                if (supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from('products')
+                        .delete()
+                        .eq('id', id)
+                        .eq('user_id', currentUser.uid);
+                    if (error) console.warn('Supabase delete error:', error);
+                }
 
-                showToast('Produk dihapus dari Firebase & Supabase.', 'success');
+                showToast('Produk berhasil dihapus.', 'success');
                 await fetchProductsAndSettings();
-                closeProductModal();
+                closeModal('product-modal');
             } catch (err) {
                 console.error(err);
                 showToast('Gagal menghapus produk: ' + err.message, 'error');
@@ -1087,9 +1064,6 @@
             }
         }
 
-        // ============================================================
-        // 6. SIMPAN PENGATURAN PEMBAYARAN (FIREBASE + SUPABASE)
-        // ============================================================
         async function savePaymentSettings(e) {
             e.preventDefault();
             if (!currentUser) return;
@@ -1103,22 +1077,22 @@
             const bankVal = document.getElementById('setting-bank-info').value;
 
             try {
-                // 1) Simpan ke Firebase Firestore
-                await userPaymentDoc().set({
+                await setDoc(userPaymentDocRef(), {
                     qris_img: qrisVal,
                     bank_info: bankVal,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    updatedAt: serverTimestamp()
                 }, { merge: true });
 
-                // 2) Simpan ke Supabase
-                const { error } = await supabaseClient.from('settings').upsert([
-                    { user_id: uid, key: 'qris_img', value: qrisVal },
-                    { user_id: uid, key: 'bank_info', value: bankVal }
-                ], { onConflict: 'user_id,key' });
-                if (error) console.warn('Supabase settings upsert error:', error);
+                if (supabaseClient) {
+                    const { error } = await supabaseClient.from('settings').upsert([
+                        { user_id: uid, key: 'qris_img', value: qrisVal },
+                        { user_id: uid, key: 'bank_info', value: bankVal }
+                    ], { onConflict: 'user_id,key' });
+                    if (error) console.warn('Supabase settings upsert error:', error);
+                }
 
                 closeModal('payment-modal');
-                showToast('Pengaturan pembayaran disimpan ke Firebase & Supabase!', 'success');
+                showToast('Pengaturan pembayaran berhasil diperbarui!', 'success');
             } catch (err) {
                 console.error(err);
                 showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
@@ -1126,21 +1100,6 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-save"></i> Simpan';
             }
-        }
-
-        // ============================================================
-        // 7. UI & UTILITAS
-        // ============================================================
-        function showToast(message, type = 'success') {
-            const toast = document.getElementById('toast-notification');
-            const toastMsg = document.getElementById('toast-message');
-            const toastIcon = document.getElementById('toast-icon');
-            toast.className = '';
-            toast.classList.add(type);
-            toastIcon.className = type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
-            toastMsg.innerText = message;
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3500);
         }
 
         function toggleSidebar() {
@@ -1178,7 +1137,7 @@
                     <div class="empty-state">
                         <i class="fas fa-utensils" style="font-size: 1.75rem; color: var(--border-subtle); margin-bottom: 0.6rem;"></i>
                         <div style="font-weight: 700; color: var(--text-main); margin-bottom: 0.2rem;">Belum ada menu untuk akun ini</div>
-                        <div style="font-size: 0.76rem;">Klik "Tambah Menu" untuk menambahkan produk ke Firebase & Supabase.</div>
+                        <div style="font-size: 0.76rem;">Klik "Tambah Menu" untuk menambahkan produk.</div>
                     </div>
                 `;
                 return;
@@ -1187,7 +1146,7 @@
             filtered.forEach(p => {
                 const card = document.createElement('div');
                 card.className = 'product-card';
-                card.onclick = () => openEditModal(p.id);
+                card.addEventListener('click', () => openEditModal(p.id));
                 card.innerHTML = `
                     <div class="card-img-wrapper">
                         <span class="badge badge-${p.category} card-badge-floating">${p.category}</span>
@@ -1210,18 +1169,16 @@
             });
         }
 
-        function handleBackdropClick(event, modalId) {
-            if (event.target.id === modalId) closeModal(modalId);
-        }
-
         function openModal(id) {
-            document.getElementById(id).style.display = 'flex';
-            setTimeout(() => document.getElementById(id).classList.add('show'), 10);
+            const el = document.getElementById(id);
+            el.style.display = 'flex';
+            setTimeout(() => el.classList.add('show'), 10);
         }
 
         function closeModal(id) {
-            document.getElementById(id).classList.remove('show');
-            setTimeout(() => document.getElementById(id).style.display = 'none', 250);
+            const el = document.getElementById(id);
+            el.classList.remove('show');
+            setTimeout(() => el.style.display = 'none', 250);
         }
 
         function toggleDeleteConfirm(show) {
@@ -1238,7 +1195,7 @@
 
         function openAddModal() {
             document.getElementById('modal-title').innerText = 'Tambah Menu Baru';
-            document.getElementById('modal-subtitle').innerText = 'Disimpan ke Firebase Firestore & Supabase akun Anda.';
+            document.getElementById('modal-subtitle').innerText = 'Disimpan ke database akun Google Anda.';
             document.getElementById('product-form').reset();
             document.getElementById('product-id').value = '';
             document.getElementById('product-img').value = '';
@@ -1270,31 +1227,64 @@
             openModal('product-modal');
         }
 
-        function closeProductModal() { closeModal('product-modal'); }
+        // Pasang event listener tombol & form
+        document.getElementById('btn-google-login').addEventListener('click', loginWithGoogle);
+        document.getElementById('btn-logout').addEventListener('click', logoutAdmin);
+        document.getElementById('mobile-toggle-btn').addEventListener('click', toggleSidebar);
+        document.getElementById('sidebar-overlay').addEventListener('click', toggleSidebar);
+        document.getElementById('btn-open-qris').addEventListener('click', () => openModal('payment-modal'));
+        document.getElementById('payment-card-trigger').addEventListener('click', () => openModal('payment-modal'));
+        document.getElementById('btn-open-add').addEventListener('click', openAddModal);
 
-        function handleImageUpload(event) {
+        document.querySelectorAll('.stat-card').forEach(card => {
+            card.addEventListener('click', () => setCategoryFilter(card.getAttribute('data-filter')));
+        });
+        document.querySelectorAll('.filter-pill').forEach(btn => {
+            btn.addEventListener('click', () => setCategoryFilter(btn.getAttribute('data-cat')));
+        });
+        document.getElementById('search-product').addEventListener('input', renderAdminProducts);
+
+        document.getElementById('product-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'product-modal') closeModal('product-modal');
+        });
+        document.getElementById('payment-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'payment-modal') closeModal('payment-modal');
+        });
+
+        document.getElementById('btn-close-product-x').addEventListener('click', () => closeModal('product-modal'));
+        document.getElementById('btn-close-product').addEventListener('click', () => closeModal('product-modal'));
+        document.getElementById('btn-trigger-delete').addEventListener('click', () => toggleDeleteConfirm(true));
+        document.getElementById('btn-cancel-delete').addEventListener('click', () => toggleDeleteConfirm(false));
+        document.getElementById('btn-confirm-delete').addEventListener('click', confirmDeleteProduct);
+        document.getElementById('product-form').addEventListener('submit', saveProduct);
+
+        document.getElementById('btn-close-payment-x').addEventListener('click', () => closeModal('payment-modal'));
+        document.getElementById('btn-close-payment').addEventListener('click', () => closeModal('payment-modal'));
+        document.getElementById('payment-settings-form').addEventListener('submit', savePaymentSettings);
+
+        document.getElementById('product-img-file').addEventListener('change', (event) => {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = (e) => {
                 document.getElementById('product-img').value = e.target.result;
                 document.getElementById('img-preview-box').src = e.target.result;
             };
             reader.readAsDataURL(file);
-        }
+        });
 
-        function handleQrisUpload(event) {
+        document.getElementById('qris-file-input').addEventListener('change', (event) => {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = (e) => {
                 const base64Img = e.target.result;
                 document.getElementById('setting-qris-img').value = base64Img;
                 document.getElementById('qris-preview').src = base64Img;
                 document.getElementById('qris-sidebar-thumb').src = base64Img;
             };
             reader.readAsDataURL(file);
-        }
+        });
     </script>
 </body>
 </html>
