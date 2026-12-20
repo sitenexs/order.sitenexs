@@ -501,6 +501,9 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
         import {
             getAuth,
+            setPersistence,
+            browserLocalPersistence,
+            onAuthStateChanged,
             createUserWithEmailAndPassword,
             signInWithEmailAndPassword,
             GoogleAuthProvider,
@@ -527,10 +530,17 @@
             measurementId: "G-C7YL0Q7YRQ"
         };
 
+        const SESSION_ACTIVE_KEY = "sitenexs_active_session_v1";
+        const LAST_SLUG_KEY = "sitenexs_last_store_slug_v1";
+
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
         const googleProvider = new GoogleAuthProvider();
+
+        const persistenceReady = setPersistence(auth, browserLocalPersistence).catch((err) => {
+            console.warn("Persistence warning:", err);
+        });
 
         const googleSvg = `
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -542,6 +552,7 @@
         `;
 
         let googlePendingUser = null;
+        let isRedirecting = false;
 
         function getUserSlugCacheKey(uid) {
             return `sitenexs_store_slug_${uid}`;
@@ -564,6 +575,22 @@
         function buildStoreAdminUrl(slug) {
             const cleanSlug = toStoreSlug(slug);
             return `https://${cleanSlug}-order.sitenexs.com/admin`;
+        }
+
+        function persistSessionSnapshot(user, slug) {
+            const cleanSlug = toStoreSlug(slug);
+            try {
+                localStorage.setItem(SESSION_ACTIVE_KEY, JSON.stringify({
+                    uid: user.uid,
+                    email: user.email || '',
+                    slug: cleanSlug,
+                    updatedAt: Date.now()
+                }));
+                if (cleanSlug) {
+                    localStorage.setItem(getUserSlugCacheKey(user.uid), cleanSlug);
+                    localStorage.setItem(LAST_SLUG_KEY, cleanSlug);
+                }
+            } catch (_) {}
         }
 
         async function saveStoreRecord(user, name, phone = '') {
@@ -591,7 +618,7 @@
                 updatedAt: serverTimestamp()
             }, { merge: true });
 
-            localStorage.setItem(getUserSlugCacheKey(user.uid), slug);
+            persistSessionSnapshot(user, slug);
             return slug;
         }
 
@@ -602,14 +629,36 @@
                     const data = profileSnap.data() || {};
                     const slugFromProfile = toStoreSlug(data.slug || data.name || '');
                     if (slugFromProfile && slugFromProfile.length >= 2) {
-                        localStorage.setItem(getUserSlugCacheKey(user.uid), slugFromProfile);
+                        persistSessionSnapshot(user, slugFromProfile);
                         return slugFromProfile;
                     }
                 }
             } catch (err) {
                 console.warn('Gagal membaca profil toko dari Firestore:', err);
             }
+
+            try {
+                const cached = toStoreSlug(localStorage.getItem(getUserSlugCacheKey(user.uid)) || '');
+                if (cached && cached.length >= 2) return cached;
+            } catch (_) {}
+
             return "";
+        }
+
+        function redirectToStoreAdmin(slug, delayMs = 0) {
+            const cleanSlug = toStoreSlug(slug);
+            if (!cleanSlug || cleanSlug.length < 2 || isRedirecting) return;
+            isRedirecting = true;
+            const targetUrl = buildStoreAdminUrl(cleanSlug);
+            if (window.location.href === targetUrl) {
+                isRedirecting = false;
+                return;
+            }
+            if (delayMs > 0) {
+                setTimeout(() => { window.location.replace(targetUrl); }, delayMs);
+            } else {
+                window.location.replace(targetUrl);
+            }
         }
 
         function showAlert(msg, type = 'error') {
@@ -694,6 +743,14 @@
             btnCancelGoogle.style.display = 'none';
         }
 
+        onAuthStateChanged(auth, async (user) => {
+            if (!user || googlePendingUser || isRedirecting) return;
+            const slug = await resolveUserStoreSlug(user);
+            if (slug && slug.length >= 2) {
+                redirectToStoreAdmin(slug, 0);
+            }
+        });
+
         tabLogin.addEventListener('click', async () => {
             if (googlePendingUser) {
                 await signOut(auth).catch(() => {});
@@ -731,6 +788,8 @@
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearAlert();
+            await persistenceReady;
+
             const btn = document.getElementById('btn-login');
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
@@ -755,7 +814,7 @@
                 await saveStoreRecord(user, slug);
                 const targetUrl = buildStoreAdminUrl(slug);
                 showAlert(`Login berhasil! Mengalihkan ke ${targetUrl}...`, 'success');
-                setTimeout(() => { window.location.href = targetUrl; }, 700);
+                redirectToStoreAdmin(slug, 600);
             } catch (err) {
                 showAlert('Email atau password salah: ' + err.message, 'error');
                 btn.disabled = false;
@@ -765,6 +824,8 @@
 
         document.getElementById('btn-google-login').addEventListener('click', async () => {
             clearAlert();
+            await persistenceReady;
+
             const btnGoogle = document.getElementById('btn-google-login');
             btnGoogle.disabled = true;
             btnGoogle.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menghubungkan Google...';
@@ -786,7 +847,7 @@
                 await saveStoreRecord(user, slug);
                 const targetUrl = buildStoreAdminUrl(slug);
                 showAlert(`Masuk Google berhasil! Mengalihkan ke ${targetUrl}...`, 'success');
-                setTimeout(() => { window.location.href = targetUrl; }, 700);
+                redirectToStoreAdmin(slug, 600);
             } catch (err) {
                 showAlert('Gagal masuk dengan Google: ' + err.message, 'error');
                 btnGoogle.disabled = false;
@@ -796,6 +857,8 @@
 
         document.getElementById('btn-google-register').addEventListener('click', async () => {
             clearAlert();
+            await persistenceReady;
+
             const btnGoogleReg = document.getElementById('btn-google-register');
             const name = sanitizeStoreInput(regNameInput.value);
             regNameInput.value = name;
@@ -820,7 +883,7 @@
 
                 const targetUrl = buildStoreAdminUrl(slug);
                 showAlert(`Pendaftaran Google berhasil! Mengalihkan ke ${targetUrl}`, 'success');
-                setTimeout(() => { window.location.href = targetUrl; }, 1000);
+                redirectToStoreAdmin(slug, 800);
             } catch (err) {
                 showAlert('Gagal daftar dengan Google: ' + err.message, 'error');
                 btnGoogleReg.disabled = false;
@@ -831,6 +894,8 @@
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearAlert();
+            await persistenceReady;
+
             const btn = document.getElementById('btn-register');
             const name = sanitizeStoreInput(regNameInput.value);
             regNameInput.value = name;
@@ -861,7 +926,7 @@
 
                 const targetUrl = buildStoreAdminUrl(slug);
                 showAlert(`Pendaftaran berhasil! Mengalihkan ke ${targetUrl}`, 'success');
-                setTimeout(() => { window.location.href = targetUrl; }, 1000);
+                redirectToStoreAdmin(slug, 800);
             } catch (err) {
                 showAlert('Gagal mendaftar: ' + err.message, 'error');
                 btn.disabled = false;
