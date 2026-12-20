@@ -188,15 +188,11 @@
         }
 
         @media (min-width: 768px) {
-            .container {
-                max-width: 768px;
-            }
+            .container { max-width: 768px; }
         }
 
         @media (min-width: 1024px) {
-            .container {
-                max-width: 1024px;
-            }
+            .container { max-width: 1024px; }
         }
         
         .order-meta-box {
@@ -339,9 +335,7 @@
             scrollbar-width: none;
         }
 
-        .category-scroll::-webkit-scrollbar {
-            display: none;
-        }
+        .category-scroll::-webkit-scrollbar { display: none; }
 
         .cat-btn {
             background: #ffffff;
@@ -382,9 +376,7 @@
         }
 
         @media (min-width: 640px) {
-            .menu-grid {
-                grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-            }
+            .menu-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
         }
 
         .menu-card {
@@ -436,9 +428,7 @@
             transition: transform 0.4s ease;
         }
 
-        .menu-card:hover .menu-img {
-            transform: scale(1.06);
-        }
+        .menu-card:hover .menu-img { transform: scale(1.06); }
 
         .menu-body {
             padding: 0.75rem;
@@ -644,8 +634,8 @@
         }
 
         .qr-img {
-            width: 130px;
-            height: 130px;
+            width: 150px;
+            height: 150px;
             object-fit: contain;
             margin: 0.4rem auto;
             display: block;
@@ -843,7 +833,7 @@
                     <div class="guide-step-num">4</div>
                     <div class="guide-step-text">
                         <h5>Checkout & Pembayaran</h5>
-                        <p>Buka keranjang pesanan, pilih metode pembayaran (QRIS, Transfer, atau Kasir), lalu kirim pesanan ke dapur!</p>
+                        <p>Buka keranjang pesanan, pilih metode pembayaran (Kitten Pay QRIS, Transfer, atau Kasir), lalu kirim pesanan ke dapur!</p>
                     </div>
                 </div>
             </div>
@@ -935,9 +925,9 @@
             <div style="margin-bottom: 0.85rem;">
                 <label style="font-size: 0.78rem; font-weight: 700; display: block; margin-bottom: 0.4rem;">Pilih Metode Pembayaran:</label>
                 <div class="payment-options">
-                    <label class="payment-card" onclick="selectPayment('qris', this)">
-                        <input type="radio" name="payment" value="QRIS">
-                        <i class="fas fa-qrcode" style="font-size: 1.1rem; display: block; margin-bottom: 3px;"></i> QRIS
+                    <label class="payment-card" onclick="selectPayment('kittenpay', this)">
+                        <input type="radio" name="payment" value="Kitten Pay QRIS">
+                        <i class="fas fa-qrcode" style="font-size: 1.1rem; display: block; margin-bottom: 3px;"></i> Kitten Pay
                     </label>
                     <label class="payment-card" onclick="selectPayment('bank', this)">
                         <input type="radio" name="payment" value="Bank Transfer">
@@ -949,9 +939,11 @@
                     </label>
                 </div>
 
-                <div id="pay-qris" class="payment-detail-box">
-                    <img id="dynamic-qris-img" src="QR.png" alt="QRIS Code" class="qr-img" onerror="this.onerror=null; this.src='https://via.placeholder.com/130?text=QRIS+Tidak+Tersedia';">
-                    <p style="font-size: 0.74rem; margin-top: 6px;">Scan QRIS di atas menggunakan e-Wallet atau M-Banking Anda.</p>
+                <div id="pay-kittenpay" class="payment-detail-box">
+                    <p style="font-size: 0.76rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">
+                        <i class="fas fa-shield-check" style="color: var(--primary);"></i> Pembayaran QRIS via Kitten Pay
+                    </p>
+                    <p style="font-size: 0.73rem;">Anda akan diarahkan ke halaman QRIS Kitten Pay untuk scan kode QR dan verifikasi otomatis (tidak perlu unggah bukti manual).</p>
                 </div>
                 <div id="pay-bank" class="payment-detail-box">
                     <p id="dynamic-bank-info" style="font-size: 0.74rem;">Memuat informasi rekening...</p>
@@ -977,7 +969,7 @@
                 <span id="modal-total" style="color: var(--primary);">Rp 0</span>
             </div>
             <button id="btn-checkout" class="btn btn-primary" style="padding: 0.68rem; font-size: 0.84rem;" onclick="checkoutOrder()">
-                <i class="fas fa-paper-plane"></i> Kirim Pesanan ke Kasir
+                <i class="fas fa-paper-plane"></i> Kirim Pesanan
             </button>
         </div>
     </div>
@@ -991,6 +983,7 @@
             getDoc,
             getDocs,
             setDoc,
+            updateDoc,
             onSnapshot,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -1008,6 +1001,11 @@
 
         const DEFAULT_SUPABASE_URL = 'https://xqcbyamxiekdxytntlno.supabase.co'; 
         const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhxY2J5YW14aWVrZHh5dG50bG5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MTM2NDIsImV4cCI6MjEwNTk4OTY0Mn0.pkytlWwjfKOQT9bWNS-nuNZReE7jFUi3ITk5ageyrkM';
+
+        // Endpoint & halaman pembayaran Kitten Pay
+        const CREATE_INVOICE_ENDPOINT = 'https://sitenexs.com/api/create-qris';
+        const ORDER_STATUS_ENDPOINT_BASE = 'https://sitenexs.com/api/order-status';
+        const KITTEN_PAY_PAGE_URL = 'qris.html';
 
         function sanitizeSlug(raw) {
             return String(raw || '')
@@ -1112,12 +1110,8 @@
                 const storeSnap = await getDoc(doc(db, 'stores', STORE_SLUG));
                 if (storeSnap.exists()) {
                     const sData = storeSnap.data() || {};
-                    if (sData.name) {
-                        STORE_DISPLAY_NAME = sData.name;
-                    }
-                    if (sData.user_id) {
-                        ADMIN_SCOPE_ID = sData.user_id;
-                    }
+                    if (sData.name) STORE_DISPLAY_NAME = sData.name;
+                    if (sData.user_id) ADMIN_SCOPE_ID = sData.user_id;
                 }
             } catch (err) {
                 console.warn('Gagal membaca profil toko di Firestore:', err);
@@ -1192,34 +1186,21 @@
         }
 
         async function fetchPaymentSettings() {
-            document.getElementById('dynamic-qris-img').src = 'QR.png';
             document.getElementById('dynamic-bank-info').innerHTML = 'Memuat informasi rekening...';
-
-            let settingsData = null;
 
             for (const scopeId of getCandidateScopes()) {
                 try {
                     const paySnap = await getDoc(doc(db, 'users', scopeId, 'settings', 'payment'));
                     if (paySnap.exists()) {
                         const d = paySnap.data() || {};
-                        if (d.qris_img || d.bank_info) {
-                            settingsData = d;
-                            break;
+                        if (d.bank_info) {
+                            document.getElementById('dynamic-bank-info').innerHTML = d.bank_info.replace(/\n/g, '<br>');
+                            return;
                         }
                     }
                 } catch (err) {
                     console.warn(`Gagal baca settings dari scope ${scopeId}:`, err);
                 }
-            }
-
-            if (settingsData) {
-                if (settingsData.qris_img) {
-                    document.getElementById('dynamic-qris-img').src = settingsData.qris_img;
-                }
-                if (settingsData.bank_info) {
-                    document.getElementById('dynamic-bank-info').innerHTML = settingsData.bank_info.replace(/\n/g, '<br>');
-                }
-                return;
             }
 
             try {
@@ -1231,9 +1212,6 @@
                 if (!error && data) {
                     const scopedRows = data.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG);
                     scopedRows.forEach(item => {
-                        if (item.key === 'qris_img' && item.value) {
-                            document.getElementById('dynamic-qris-img').src = item.value;
-                        }
                         if (item.key === 'bank_info' && item.value) {
                             document.getElementById('dynamic-bank-info').innerHTML = item.value.replace(/\n/g, '<br>');
                         }
@@ -1529,20 +1507,27 @@
             document.querySelectorAll('.payment-card').forEach(card => card.classList.remove('active'));
             if (el) el.classList.add('active');
 
-            document.getElementById('pay-qris').style.display = 'none';
+            document.getElementById('pay-kittenpay').style.display = 'none';
             document.getElementById('pay-bank').style.display = 'none';
             document.getElementById('pay-kasir').style.display = 'none';
 
-            if (method === 'qris') document.getElementById('pay-qris').style.display = 'block';
-            if (method === 'bank') document.getElementById('pay-bank').style.display = 'block';
-            if (method === 'kasir') document.getElementById('pay-kasir').style.display = 'block';
-
             const proofSection = document.getElementById('payment-proof-section');
-            if (method === 'kasir') {
+            const btnCheckout = document.getElementById('btn-checkout');
+
+            if (method === 'kittenpay') {
+                document.getElementById('pay-kittenpay').style.display = 'block';
                 proofSection.style.display = 'none';
                 uploadedPaymentProofBase64 = '';
-            } else {
+                btnCheckout.innerHTML = '<i class="fas fa-qrcode"></i> Bayar via Kitten Pay';
+            } else if (method === 'bank') {
+                document.getElementById('pay-bank').style.display = 'block';
                 proofSection.style.display = 'block';
+                btnCheckout.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Pesanan ke Kasir';
+            } else if (method === 'kasir') {
+                document.getElementById('pay-kasir').style.display = 'block';
+                proofSection.style.display = 'none';
+                uploadedPaymentProofBase64 = '';
+                btnCheckout.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Pesanan ke Kasir';
             }
         };
 
@@ -1559,6 +1544,44 @@
             };
             reader.readAsDataURL(file);
         };
+
+        async function createKittenPayInvoice(orderPayload) {
+            const ringkasanMenu = orderPayload.items
+                .map(i => `${i.qty}x ${i.name}`)
+                .join(', ')
+                .slice(0, 120);
+
+            const res = await fetch(CREATE_INVOICE_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    order_id: orderPayload.id,
+                    amount: Number(orderPayload.total),
+                    paket: `Meja ${orderPayload.table}: ${ringkasanMenu}`,
+                    customer_name: orderPayload.name,
+                    business_name: STORE_DISPLAY_NAME,
+                    store_slug: STORE_SLUG
+                })
+            });
+
+            const rawText = await res.text();
+            let data = {};
+            try {
+                data = rawText ? JSON.parse(rawText) : {};
+            } catch {
+                data = {};
+            }
+
+            if (!res.ok || data.ok === false) {
+                throw new Error(data.message || `Gagal membuat tagihan Kitten Pay (${res.status}).`);
+            }
+
+            const payload = data.data || data;
+            return {
+                qrUrl: payload.qr_url || payload.qr_image_url || '',
+                qrString: payload.qr_string || payload.qr_content || payload.qris_string || ''
+            };
+        }
 
         window.checkoutOrder = async function() {
             const tableInputEl = document.getElementById('modal-table-number');
@@ -1588,8 +1611,8 @@
                 return;
             }
             
-            if (selectedPaymentMethod !== 'kasir' && !uploadedPaymentProofBase64) {
-                showToast('Anda wajib mengunggah bukti pembayaran terlebih dahulu!', 'error');
+            if (selectedPaymentMethod === 'bank' && !uploadedPaymentProofBase64) {
+                showToast('Anda wajib mengunggah bukti transfer terlebih dahulu!', 'error');
                 return;
             }
 
@@ -1597,20 +1620,23 @@
 
             const btnCheckout = document.getElementById('btn-checkout');
             btnCheckout.disabled = true;
-            btnCheckout.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
+            btnCheckout.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
 
             const orderIdFormatted = `${STORE_SLUG.toUpperCase()}-ORD-` + Math.floor(1000 + Math.random() * 9000);
+            const totalAmount = cart.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0);
+            const isKittenPay = selectedPaymentMethod === 'kittenpay';
+
             const orderPayload = {
                 id: orderIdFormatted,
                 store_slug: STORE_SLUG,
                 table: tableNumber,
                 name: customerName,
                 items: cart,
-                total: cart.reduce((sum, item) => sum + (item.price * item.qty), 0),
-                paymentMethod: selectedPaymentMethod,
-                paymentProof: uploadedPaymentProofBase64 || 'Bayar di Kasir', 
+                total: totalAmount,
+                paymentMethod: isKittenPay ? 'Kitten Pay QRIS' : (selectedPaymentMethod === 'bank' ? 'Bank Transfer' : 'Kasir'),
+                paymentProof: isKittenPay ? 'Menunggu QRIS Kitten Pay' : (uploadedPaymentProofBase64 || 'Bayar di Kasir'), 
                 time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-                status: 'Menunggu'
+                status: isKittenPay ? 'Menunggu Pembayaran' : 'Menunggu'
             };
 
             try {
@@ -1629,21 +1655,48 @@
             localStorage.setItem(storeKey('active_order_id'), orderIdFormatted);
             activeOrderId = orderIdFormatted;
 
-            showActiveTracker(orderIdFormatted, 'Menunggu');
-            showToast('Pesanan berhasil dikirim!', 'success');
-            
+            const ringkasanMenu = cart.map(i => `${i.qty}x ${i.name}`).join(', ').slice(0, 120);
+            const snapshotCart = [...cart];
+
             cart = [];
             selectedPaymentMethod = '';
             uploadedPaymentProofBase64 = '';
-            
             document.getElementById('proof-file-input').value = '';
             document.getElementById('proof-preview-container').style.display = 'none';
-
             updateCartBar();
             closeCartModal();
 
             btnCheckout.disabled = false;
-            btnCheckout.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Pesanan ke Kasir';
+            btnCheckout.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Pesanan';
+
+            if (isKittenPay) {
+                showToast('Menyiapkan tagihan Kitten Pay QRIS...', 'info');
+                let qrParams = '';
+                try {
+                    const inv = await createKittenPayInvoice({ ...orderPayload, items: snapshotCart });
+                    const extra = new URLSearchParams();
+                    if (inv.qrUrl) extra.set('qr_url', inv.qrUrl);
+                    if (inv.qrString) extra.set('qr_string', inv.qrString);
+                    qrParams = extra.toString() ? `&${extra.toString()}` : '';
+                } catch (err) {
+                    console.warn('Create invoice di /pesan gagal, akan dicoba ulang di halaman QRIS:', err);
+                }
+
+                const query = new URLSearchParams({
+                    order_id: orderIdFormatted,
+                    paket: `Meja ${tableNumber}: ${ringkasanMenu}`,
+                    harga: String(totalAmount),
+                    name: customerName,
+                    business: STORE_DISPLAY_NAME,
+                    toko: STORE_SLUG
+                });
+
+                window.location.href = `${KITTEN_PAY_PAGE_URL}?${query.toString()}${qrParams}`;
+                return;
+            }
+
+            showActiveTracker(orderIdFormatted, 'Menunggu');
+            showToast('Pesanan berhasil dikirim!', 'success');
         };
 
         window.callWaiter = async function() {
@@ -1681,12 +1734,47 @@
             
             let progressWidth = '33%';
             if (status.toLowerCase() === 'diproses') progressWidth = '66%';
-            if (status.toLowerCase() === 'selesai') progressWidth = '100%';
+            if (status.toLowerCase() === 'selesai' || status.toLowerCase() === 'paid' || status.toLowerCase() === 'lunas') {
+                progressWidth = '100%';
+            }
             document.getElementById('tracker-bar').style.width = progressWidth;
+        }
+
+        async function syncGatewayPaidStatusIfNeeded(orderIdToCheck) {
+            try {
+                const res = await fetch(`${ORDER_STATUS_ENDPOINT_BASE}/${encodeURIComponent(orderIdToCheck)}`, {
+                    cache: 'no-store'
+                });
+                if (!res.ok) return null;
+                const result = await res.json();
+                if (String(result.status || '').toLowerCase() === 'paid') {
+                    try {
+                        await updateDoc(doc(db, 'users', ADMIN_SCOPE_ID, 'orders', orderIdToCheck), {
+                            status: 'Diproses',
+                            paymentStatus: 'paid',
+                            paymentProof: 'Terverifikasi Kitten Pay QRIS'
+                        });
+                    } catch (_) {}
+                    try {
+                        await _supabase
+                            .from('orders')
+                            .update({ status: 'Diproses', paymentProof: 'Terverifikasi Kitten Pay QRIS' })
+                            .eq('id', orderIdToCheck);
+                    } catch (_) {}
+                    return 'Diproses';
+                }
+            } catch (_) {}
+            return null;
         }
 
         async function checkOrderStatus() {
             if (!activeOrderId) return;
+
+            const gatewayNextStatus = await syncGatewayPaidStatusIfNeeded(activeOrderId);
+            if (gatewayNextStatus) {
+                showActiveTracker(activeOrderId, gatewayNextStatus);
+                return;
+            }
 
             for (const scopeId of getCandidateScopes()) {
                 try {
