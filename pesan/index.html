@@ -1080,47 +1080,34 @@
         }
 
         async function fetchMenuProducts() {
-            let res = await _supabase
+            const { data, error } = await _supabase
                 .from('products')
                 .select('*')
                 .eq('store_slug', STORE_SLUG);
 
-            if (res.error) {
-                res = await _supabase.from('products').select('*');
-            }
-
-            if (res.error) {
-                console.error('Gagal memuat menu dari Supabase:', res.error);
+            if (error) {
+                console.error('Gagal memuat menu dari Supabase:', error);
                 showToast('Gagal memuat menu dari server.', 'error');
+                products = [];
+                filterAndRenderMenu();
                 return;
             }
 
-            const rows = res.data || [];
-            const hasStoreField = rows.some(r => Object.prototype.hasOwnProperty.call(r, 'store_slug') && r.store_slug);
-            products = hasStoreField
-                ? rows.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG)
-                : rows;
-
+            products = (data || []).filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG);
             filterAndRenderMenu();
         }
 
         async function fetchPaymentSettings() {
-            let res = await _supabase
+            document.getElementById('dynamic-qris-img').src = 'QR.png';
+            document.getElementById('dynamic-bank-info').innerHTML = 'Memuat informasi rekening...';
+
+            const { data, error } = await _supabase
                 .from('settings')
                 .select('*')
                 .eq('store_slug', STORE_SLUG);
 
-            if (res.error) {
-                res = await _supabase.from('settings').select('*');
-            }
-
-            if (!res.error && res.data) {
-                const rows = res.data;
-                const hasStoreField = rows.some(r => Object.prototype.hasOwnProperty.call(r, 'store_slug') && r.store_slug);
-                const scopedRows = hasStoreField
-                    ? rows.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG)
-                    : rows;
-
+            if (!error && data) {
+                const scopedRows = data.filter(r => sanitizeSlug(r.store_slug) === STORE_SLUG);
                 scopedRows.forEach(item => {
                     if (item.key === 'qris_img' && item.value) {
                         document.getElementById('dynamic-qris-img').src = item.value;
@@ -1517,14 +1504,10 @@
                 status: 'Menunggu'
             };
 
-            let res = await _supabase.from('orders').insert([orderPayload]);
-            if (res.error && String(res.error.message || '').includes('store_slug')) {
-                const { store_slug, ...legacyPayload } = orderPayload;
-                res = await _supabase.from('orders').insert([legacyPayload]);
-            }
+            const { error } = await _supabase.from('orders').insert([orderPayload]);
             
-            if (res.error) {
-                console.warn('Gagal menyimpan ke tabel Supabase orders:', res.error);
+            if (error) {
+                console.warn('Gagal menyimpan ke tabel Supabase orders:', error);
                 showToast('Gagal mengirim pesanan ke server.', 'error');
                 btnCheckout.disabled = false;
                 btnCheckout.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Pesanan ke Kasir';
@@ -1565,11 +1548,7 @@
                 status: 'Pending'
             };
 
-            let res = await _supabase.from('calls').insert([callData]);
-            if (res.error && String(res.error.message || '').includes('store_slug')) {
-                const { store_slug, ...legacyCall } = callData;
-                await _supabase.from('calls').insert([legacyCall]);
-            }
+            await _supabase.from('calls').insert([callData]);
             showToast(`Pelayan telah dipanggil ke Meja ${tableNumber} (${STORE_DISPLAY_NAME}). Mohon tunggu sebentar.`, 'warning');
         }
 
@@ -1587,23 +1566,15 @@
         async function checkOrderStatus() {
             if (!activeOrderId) return;
             
-            let res = await _supabase
+            const { data } = await _supabase
                 .from('orders')
                 .select('*')
                 .eq('id', activeOrderId)
                 .eq('store_slug', STORE_SLUG)
                 .single();
 
-            if (res.error) {
-                res = await _supabase
-                    .from('orders')
-                    .select('*')
-                    .eq('id', activeOrderId)
-                    .single();
-            }
-
-            if (res.data) {
-                showActiveTracker(res.data.id, res.data.status);
+            if (data) {
+                showActiveTracker(data.id, data.status);
             }
         }
 
