@@ -87,7 +87,6 @@
         }
 
         .brand-header h1 { font-size: 1.2rem; font-weight: 800; line-height: 1.25; }
-        .brand-header p { font-size: 0.84rem; color: var(--text-muted); line-height: 1.35; margin-top: 0.15rem; }
 
         .tab-switch {
             display: grid;
@@ -331,7 +330,6 @@
                 <div class="brand-logo"><i class="fas fa-mug-hot"></i></div>
                 <div>
                     <h1>Sitenexs Order</h1>
-                    <p>Masuk atau daftar untuk mengaktifkan subdomain toko otomatis.</p>
                 </div>
             </div>
 
@@ -400,7 +398,7 @@
                     </div>
                 </div>
                 <button type="submit" class="btn-submit" id="btn-register">
-                    <i class="fas fa-store"></i> Daftar & Aktifkan Subdomain
+                    <i class="fas fa-store"></i> Daftar Toko
                 </button>
 
                 <div class="divider">atau</div>
@@ -780,7 +778,7 @@
             } catch (err) {
                 showAlert('Gagal mendaftar: ' + err.message, 'error');
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-store"></i> Daftar & Aktifkan Subdomain';
+                btn.innerHTML = '<i class="fas fa-store"></i> Daftar Toko';
             }
         });
     </script>
