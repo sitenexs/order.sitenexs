@@ -17,6 +17,7 @@
     .qr-box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; text-align: center; background: #fafcff; margin-bottom: 1rem; }
     .qr-box img { width: 180px; height: 180px; object-fit: contain; display: none; margin: 0 auto; background: #fff; padding: 6px; border-radius: 8px; border: 1px solid #e2e8f0; }
     .qr-box img.ready { display: block; }
+    .qr-msg { font-size: .76rem; color: #64748b; word-break: break-word; text-align: left; }
     .row { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; font-size: .78rem; border-bottom: 1px dashed #e2e8f0; }
     .row:last-child { border-bottom: none; }
     .k { color: #64748b; }
@@ -47,7 +48,7 @@
     </div>
 
     <div class="qr-box" id="qrPanel">
-      <div id="qrMsg" style="font-size:.76rem;color:#64748b;">Memuat kode QR...</div>
+      <div id="qrMsg" class="qr-msg" style="text-align:center;">Memuat kode QR...</div>
       <img id="qrImg" alt="QRIS" />
     </div>
 
@@ -79,6 +80,20 @@
     const qrImg = document.getElementById("qrImg");
     const qrMsg = document.getElementById("qrMsg");
 
+    function setErrorText(text) {
+      qrMsg.style.textAlign = "left";
+      qrMsg.style.display = "block";
+      qrMsg.innerText = text;
+    }
+
+    function markPaid() {
+      if (timer) clearInterval(timer);
+      document.getElementById("qrPanel").style.display = "none";
+      document.getElementById("statusText").innerText = "Pembayaran Lunas";
+      document.getElementById("paidId").innerText = orderId;
+      document.getElementById("paidBox").classList.add("active");
+    }
+
     function showQr(qrUrl, qrString) {
       const candidates = [];
       if (qrUrl && /^(https?:\/\/|data:image\/)/i.test(qrUrl)) candidates.push(qrUrl);
@@ -88,13 +103,13 @@
         candidates.push("https://quickchart.io/qr?size=240&margin=2&text=" + enc);
       }
       if (!candidates.length) {
-        qrMsg.innerText = "Data QR belum tersedia dari gateway.";
+        setErrorText("Data QR belum tersedia dari gateway.");
         return;
       }
       let idx = 0;
       function tryNext() {
         if (idx >= candidates.length) {
-          qrMsg.innerText = "Gagal memuat gambar QR.";
+          setErrorText("Gagal memuat gambar QR.");
           return;
         }
         qrImg.onload = () => { qrMsg.style.display = "none"; qrImg.classList.add("ready"); };
@@ -112,23 +127,38 @@
         return;
       }
       if (!orderId || harga <= 0) {
-        qrMsg.innerText = "Parameter order_id atau harga tidak valid.";
+        setErrorText("Parameter order_id atau harga tidak valid.");
         return;
       }
       try {
         const res = await fetch("/api/create-qris", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order_id: orderId, amount: harga, paket, customer_name: name, business_name: business, store_slug: toko })
+          body: JSON.stringify({
+            order_id: orderId,
+            amount: harga,
+            paket,
+            customer_name: name,
+            business_name: business,
+            store_slug: toko
+          })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.ok === false) {
-          qrMsg.innerText = data.message || "Gagal membuat tagihan QRIS.";
+          const detailStr = data.detail ? "\nDetail: " + JSON.stringify(data.detail) : "";
+          const statusStr = res.status ? ` (HTTP ${res.status})` : "";
+          setErrorText((data.message || "Gagal membuat tagihan QRIS.") + statusStr + detailStr);
           return;
         }
-        showQr(data.qr_url || "", data.qr_string || "");
-      } catch {
-        qrMsg.innerText = "Gangguan jaringan saat memuat QRIS.";
+        if (String(data.status || "").toLowerCase() === "paid") {
+          markPaid();
+          return;
+        }
+        const resolvedUrl = data.qr_url || data.qr_image_url || "";
+        const resolvedStr = data.qr_string || data.qr_content || "";
+        showQr(resolvedUrl, resolvedStr);
+      } catch (err) {
+        setErrorText("Gangguan jaringan saat memuat QRIS: " + String(err));
       }
     }
 
@@ -140,11 +170,7 @@
         if (!res.ok) return;
         const data = await res.json();
         if (String(data.status || "").toLowerCase() === "paid") {
-          clearInterval(timer);
-          document.getElementById("qrPanel").style.display = "none";
-          document.getElementById("statusText").innerText = "Pembayaran Lunas";
-          document.getElementById("paidId").innerText = orderId;
-          document.getElementById("paidBox").classList.add("active");
+          markPaid();
         }
       } catch {}
     }
