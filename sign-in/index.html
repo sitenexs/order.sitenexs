@@ -224,7 +224,7 @@
                 <label>Nama Toko / Pemilik</label>
                 <input type="text" id="reg-name" class="form-control" placeholder="Contoh: Kopi Senja" required>
                 <div class="slug-preview" id="slug-preview">
-                    Subdomain otomatis: https://<strong>nama-toko</strong>.order.sitenexs.com/pesan
+                    Admin otomatis: https://<strong>nama-toko</strong>.order.sitenexs.com/admin
                 </div>
             </div>
             <div class="form-group">
@@ -256,6 +256,7 @@
         import {
             getFirestore,
             doc,
+            getDoc,
             setDoc,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -275,7 +276,7 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const ADMIN_REDIRECT_URL = "admin.html"; // Sesuaikan dengan nama file admin Anda
+        const FALLBACK_ADMIN_URL = "admin.html";
 
         function toStoreSlug(rawName) {
             return String(rawName || '')
@@ -284,6 +285,30 @@
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/^-+|-+$/g, '')
                 .slice(0, 32);
+        }
+
+        function buildStoreAdminUrl(slug) {
+            const cleanSlug = toStoreSlug(slug);
+            if (!cleanSlug) return FALLBACK_ADMIN_URL;
+            return `https://${cleanSlug}.order.sitenexs.com/admin`;
+        }
+
+        async function resolveUserStoreSlug(user) {
+            try {
+                const profileSnap = await getDoc(doc(db, 'users', user.uid, 'store', 'profile'));
+                if (profileSnap.exists()) {
+                    const data = profileSnap.data() || {};
+                    const slugFromProfile = toStoreSlug(data.slug || data.name || '');
+                    if (slugFromProfile) return slugFromProfile;
+                }
+            } catch (err) {
+                console.warn('Gagal membaca profil toko dari Firestore:', err);
+            }
+
+            const cachedSlug = toStoreSlug(localStorage.getItem('sitenexs_last_store_slug') || '');
+            if (cachedSlug) return cachedSlug;
+
+            return toStoreSlug(user.displayName || '');
         }
 
         function showAlert(msg, type = 'error') {
@@ -324,10 +349,10 @@
         document.getElementById('reg-name').addEventListener('input', (e) => {
             const slug = toStoreSlug(e.target.value) || 'nama-toko';
             document.getElementById('slug-preview').innerHTML =
-                `Subdomain otomatis: https://<strong>${slug}</strong>.order.sitenexs.com/pesan`;
+                `Admin otomatis: https://<strong>${slug}</strong>.order.sitenexs.com/admin`;
         });
 
-        // Proses Login
+        // Proses Login -> Redirect ke https://<namatoko>.order.sitenexs.com/admin
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearAlert();
@@ -339,9 +364,16 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
 
             try {
-                await signInWithEmailAndPassword(auth, email, password);
-                showAlert('Login berhasil! Mengalihkan ke Dashboard...', 'success');
-                setTimeout(() => { window.location.href = ADMIN_REDIRECT_URL; }, 800);
+                const userCred = await signInWithEmailAndPassword(auth, email, password);
+                const slug = await resolveUserStoreSlug(userCred.user);
+                const targetUrl = buildStoreAdminUrl(slug);
+
+                if (slug) {
+                    localStorage.setItem('sitenexs_last_store_slug', slug);
+                }
+
+                showAlert(`Login berhasil! Mengalihkan ke ${targetUrl}...`, 'success');
+                setTimeout(() => { window.location.href = targetUrl; }, 800);
             } catch (err) {
                 showAlert('Email atau password salah: ' + err.message, 'error');
                 btn.disabled = false;
@@ -349,7 +381,7 @@
             }
         });
 
-        // Proses Daftar & Aktivasi Subdomain Otomatis
+        // Proses Daftar & Aktivasi Subdomain Otomatis -> Redirect ke https://<namatoko>.order.sitenexs.com/admin
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearAlert();
@@ -385,10 +417,10 @@
                     updatedAt: serverTimestamp()
                 };
 
-                // 1. Simpan profil toko di bawah user (sesuai struktur Admin Anda)
+                // 1. Simpan profil toko di bawah user
                 await setDoc(doc(db, 'users', user.uid, 'store', 'profile'), storeData, { merge: true });
 
-                // 2. Simpan indeks publik per slug agar halaman pesan bisa langsung baca dari subdomain
+                // 2. Simpan indeks publik per slug agar halaman pesan/admin bisa langsung baca dari subdomain
                 await setDoc(doc(db, 'stores', slug), {
                     user_id: user.uid,
                     name,
@@ -399,9 +431,10 @@
                     updatedAt: serverTimestamp()
                 }, { merge: true });
 
+                const targetUrl = buildStoreAdminUrl(slug);
                 localStorage.setItem('sitenexs_last_store_slug', slug);
-                showAlert(`Pendaftaran berhasil! Alamat toko Anda: https://${slug}.order.sitenexs.com/pesan`, 'success');
-                setTimeout(() => { window.location.href = ADMIN_REDIRECT_URL; }, 1400);
+                showAlert(`Pendaftaran berhasil! Mengalihkan ke ${targetUrl}`, 'success');
+                setTimeout(() => { window.location.href = targetUrl; }, 1200);
             } catch (err) {
                 showAlert('Gagal mendaftar: ' + err.message, 'error');
                 btn.disabled = false;
