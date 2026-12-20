@@ -617,7 +617,7 @@
         <div class="login-card">
             <div class="login-logo"><i class="fas fa-mug-hot"></i></div>
             <h2>Login Admin Sitenexs</h2>
-            <p>Masuk dengan akun Google asli (Firebase Auth). Setelah login, Anda akan mengatur <strong>Nama Toko</strong> untuk subdomain <code>order.*.sitenexs.com</code>.</p>
+            <p>Masuk dengan akun Google asli (Firebase Auth). Setelah login, Anda akan mengatur <strong>Nama Toko</strong> untuk alamat <code>&lt;nama-toko&gt;.order.sitenexs.com/pesan</code>.</p>
             <button type="button" id="btn-google-login" class="btn-google">
                 <i class="fab fa-google" style="color: #ea4335; font-size: 1rem;"></i>
                 <span>Masuk dengan Google</span>
@@ -642,7 +642,7 @@
             </div>
 
             <div class="store-url-pill" title="Alamat pemesanan pelanggan">
-                <span id="sidebar-store-domain">order.*.sitenexs.com/pesan</span>
+                <span id="sidebar-store-domain">&lt;nama-toko&gt;.order.sitenexs.com/pesan</span>
                 <button type="button" id="btn-edit-store" title="Ubah Nama Toko"><i class="fas fa-pen"></i></button>
             </div>
 
@@ -729,7 +729,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
                 <div>
                     <h3 style="font-size: 1.05rem; font-weight: 700;"><i class="fas fa-store" style="color: var(--primary);"></i> Pengaturan Nama Toko</h3>
-                    <p style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem;">Nama toko akan digunakan untuk subdomain <code>order.&lt;nama-toko&gt;.sitenexs.com</code>.</p>
+                    <p style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem;">Nama toko akan digunakan untuk alamat <code>&lt;nama-toko&gt;.order.sitenexs.com/pesan</code>.</p>
                 </div>
                 <button type="button" id="btn-close-store-x" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
             </div>
@@ -739,7 +739,7 @@
                     <label>Nama Toko</label>
                     <input type="text" id="store-name-input" class="form-control" placeholder="Contoh: Kopi Senja atau Warung Mbak Yanti" required>
                     <div class="slug-preview-box" id="store-slug-preview">
-                        URL Toko: https://order.<strong>nama-toko</strong>.sitenexs.com/pesan
+                        URL Toko: https://<strong>nama-toko</strong>.order.sitenexs.com/pesan
                     </div>
                 </div>
                 <div style="display: flex; gap: 0.55rem; justify-content: flex-end; margin-top: 1.15rem;">
@@ -934,19 +934,19 @@
             const raw = document.getElementById('store-name-input').value;
             const slug = toStoreSlug(raw) || 'nama-toko';
             document.getElementById('store-slug-preview').innerHTML =
-                `URL Toko: https://order.<strong>${slug}</strong>.sitenexs.com/pesan`;
+                `URL Toko: https://<strong>${slug}</strong>.order.sitenexs.com/pesan`;
         }
 
         function applyStoreUI() {
             const hasStore = Boolean(currentStore.slug);
             const displayName = currentStore.name || 'Sitenexs Admin';
-            const slug = currentStore.slug || '*';
+            const slug = currentStore.slug || 'nama-toko';
             const customerUrl = hasStore
-                ? `https://order.${currentStore.slug}.sitenexs.com/pesan`
+                ? `https://${currentStore.slug}.order.sitenexs.com/pesan`
                 : 'pesan.html';
 
             document.getElementById('sidebar-store-title').innerText = displayName;
-            document.getElementById('sidebar-store-domain').innerText = `order.${slug}.sitenexs.com/pesan`;
+            document.getElementById('sidebar-store-domain').innerText = `${slug}.order.sitenexs.com/pesan`;
             document.getElementById('link-customer-menu').href = customerUrl;
 
             if (currentUser) {
@@ -954,7 +954,7 @@
                     ? `Toko: ${displayName} (${currentStore.slug})`
                     : 'Belum atur nama toko';
                 document.getElementById('header-user-desc').innerText = hasStore
-                    ? `Toko "${displayName}" → order.${currentStore.slug}.sitenexs.com/pesan`
+                    ? `Toko "${displayName}" → ${currentStore.slug}.order.sitenexs.com/pesan`
                     : `Silakan masukkan nama toko untuk akun ${currentUser.email}.`;
             }
         }
@@ -1109,7 +1109,7 @@
                 localStorage.setItem('sitenexs_last_store_slug', slug);
                 applyStoreUI();
                 closeModal('store-modal');
-                showToast(`Toko "${rawName}" tersimpan (order.${slug}.sitenexs.com)!`, 'success');
+                showToast(`Toko "${rawName}" tersimpan (${slug}.order.sitenexs.com/pesan)!`, 'success');
                 await fetchProductsAndSettings();
             } catch (err) {
                 console.error(err);
